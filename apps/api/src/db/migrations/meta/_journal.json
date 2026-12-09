@@ -36,6 +36,20 @@
       "when": 1796820786524,
       "tag": "0004_spm_year_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796827349950,
+      "tag": "0005_spm_residents",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796827350942,
+      "tag": "0006_spm_residents_year_lock",
+      "breakpoints": true
     }
   ]
 }

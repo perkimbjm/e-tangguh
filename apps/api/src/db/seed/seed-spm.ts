@@ -1,13 +1,14 @@
 /**
- * Data contoh SPM untuk pengembangan: tahun anggaran 2026 dan akun contoh per peran.
+ * Data contoh SPM untuk pengembangan: tahun anggaran 2026, kawasan rawan contoh (RW 1 tiap
+ * kelurahan contoh) dan akun contoh per peran. Seluruhnya SINTETIS.
  * Kata sandi diambil dari SEED_PASSWORD (tidak pernah ditulis di repositori).
  * DITOLAK berjalan pada NODE_ENV=production.
  */
-import { DEFAULT_AGE_BANDS, type Role } from '@etangguh/shared';
+import { DEFAULT_AGE_BANDS, type Role, toMask } from '@etangguh/shared';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from '../../modules/auth/password';
 import { createDb, createPool, type Database } from '../client';
-import { fiscalYears, regions, users } from '../schema';
+import { fiscalYears, hazardZones, regions, users } from '../schema';
 import { seedReference } from './seed-reference';
 
 export const SEED_ACCOUNTS: { email: string; role: Role; kelurahanCode?: string }[] = [
@@ -23,6 +24,22 @@ export async function seedSpm(db: Database, password: string, year = 2026): Prom
     .insert(fiscalYears)
     .values({ year, ageReferenceDate: `${year}-12-31`, ageBands: DEFAULT_AGE_BANDS })
     .onConflictDoNothing();
+  const [fy] = await db.select({ id: fiscalYears.id }).from(fiscalYears).where(eq(fiscalYears.year, year));
+  const kels = await db.select({ id: regions.id }).from(regions).where(eq(regions.level, 'kelurahan'));
+  for (const k of kels) {
+    await db
+      .insert(hazardZones)
+      .values({
+        fiscalYearId: fy!.id,
+        kelurahanId: k.id,
+        rw: '1',
+        rt: null,
+        hazardMask: toMask(['banjir', 'angin_topan']),
+        basis: 'keputusan_bpbd',
+        basisRef: 'Contoh sintetis, bukan dokumen resmi',
+      })
+      .onConflictDoNothing();
+  }
   const passwordHash = await hashPassword(password);
   for (const acc of SEED_ACCOUNTS) {
     let kelurahanId: string | null = null;

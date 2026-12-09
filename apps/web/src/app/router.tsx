@@ -1,8 +1,27 @@
+import type { Role } from '@etangguh/shared';
+import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { HomePage } from '../features/home/HomePage';
 import { AppLayout } from './AppLayout';
 import { RequireRole } from './RequireRole';
+
+const SPM: Role[] = ['pendata_kelurahan', 'operator_bpbd', 'admin_bpbd', 'super_admin'];
+const BPBD: Role[] = ['operator_bpbd', 'admin_bpbd', 'super_admin'];
+
+/** Layar SPM dimuat terpisah agar bundel awal tetap kecil. */
+function page(load: () => Promise<{ default: ComponentType }>, roles: Role[]): ReactNode {
+  const Page = lazy(load);
+  return (
+    <RequireRole roles={roles}>
+      <Suspense fallback={<p role="status">Memuat halaman…</p>}>
+        <Page />
+      </Suspense>
+    </RequireRole>
+  );
+}
+
+const named = <K extends string>(p: Promise<Record<K, ComponentType>>, k: K) => p.then((m) => ({ default: m[k] }));
 
 export const router = createBrowserRouter([
   { path: '/masuk', element: <LoginPage /> },
@@ -13,7 +32,23 @@ export const router = createBrowserRouter([
         <AppLayout />
       </RequireRole>
     ),
-    children: [{ index: true, element: <HomePage /> }],
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'spm/warga', element: page(() => named(import('../features/spm/residents/ResidentsPage'), 'ResidentsPage'), SPM) },
+      { path: 'spm/impor', element: page(() => named(import('../features/spm/imports/ImportPage'), 'ImportPage'), SPM) },
+      {
+        path: 'spm/persetujuan',
+        element: page(() => named(import('../features/spm/residents/ApprovalQueuePage'), 'ApprovalQueuePage'), BPBD),
+      },
+      {
+        path: 'spm/kelengkapan',
+        element: page(() => named(import('../features/spm/residents/CompletenessPage'), 'CompletenessPage'), SPM),
+      },
+      {
+        path: 'spm/kawasan',
+        element: page(() => named(import('../features/spm/hazard-zones/HazardZonesPage'), 'HazardZonesPage'), SPM),
+      },
+    ],
   },
   { path: '*', element: <p className="p-6">Halaman tidak ditemukan.</p> },
 ]);

@@ -14,7 +14,8 @@
     "test": "pnpm --filter @etangguh/shared test && pnpm --filter @etangguh/api test && pnpm --filter @etangguh/web test",
     "test:integration": "pnpm --filter @etangguh/api test:integration",
     "test:e2e": "pnpm --filter @etangguh/web test:e2e",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "spm:gen-fixture": "pnpm --filter @etangguh/spm-fixtures gen"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

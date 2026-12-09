@@ -69,7 +69,7 @@ export class FiscalYearsService {
       ...(input.ageReferenceDate ? { ageReferenceDate: input.ageReferenceDate } : {}),
       ...(input.ageBands ? { ageBands: input.ageBands } : {}),
     });
-    // Penghitungan ulang resident_records.age_group ditambahkan saat tabel itu ada (US1).
+    if (input.ageReferenceDate || input.ageBands) await this.repo.recomputeAgeGroups(updated);
     return toFiscalYearDto(updated);
   }
 }

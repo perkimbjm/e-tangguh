@@ -25,6 +25,7 @@
     "argon2": "^0.41.0",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.44.0",
+    "exceljs": "^4.4.0",
     "file-type": "^16.5.4",
     "pg": "^8.13.0",
     "reflect-metadata": "^0.2.2",
@@ -32,6 +33,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@etangguh/spm-fixtures": "workspace:*",
     "@nestjs/cli": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
     "@swc/core": "^1.10.0",

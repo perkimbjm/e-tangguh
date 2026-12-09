@@ -6,6 +6,6 @@ import { FiscalYearsService } from './fiscal-years.service';
 @Module({
   controllers: [FiscalYearsController],
   providers: [FiscalYearsRepository, FiscalYearsService],
-  exports: [FiscalYearsService],
+  exports: [FiscalYearsService, FiscalYearsRepository],
 })
 export class FiscalYearsModule {}

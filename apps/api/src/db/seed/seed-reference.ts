@@ -3,10 +3,10 @@
  * wilayah menunggu konfirmasi sumber resmi (tasks.md, "Hal yang harus dikonfirmasi").
  * Idempoten: aman dijalankan berulang.
  */
-import { HAZARDS } from '@etangguh/shared';
+import { FORM_DEFINITIONS, HAZARDS } from '@etangguh/shared';
 import { eq } from 'drizzle-orm';
 import { createDb, createPool, type Database } from '../client';
-import { hazardTypes, regions } from '../schema';
+import { formDefinitions, hazardTypes, regions } from '../schema';
 
 export const SAMPLE_REGIONS = [
   { code: 'CONTOH-01', name: 'Kecamatan Contoh Utara', kelurahan: ['Kelurahan Contoh Sungai', 'Kelurahan Contoh Pasar'] },
@@ -18,6 +18,21 @@ export async function seedReference(db: Database): Promise<void> {
     .insert(hazardTypes)
     .values(HAZARDS.map((h) => ({ code: h.code, name: h.name, bit: h.bit, formOrder: h.bit + 1 })))
     .onConflictDoNothing();
+
+  // Definisi formulir resmi berversi (Prinsip VII): kepala, sel gabung, kolom.
+  for (const f of Object.values(FORM_DEFINITIONS)) {
+    await db
+      .insert(formDefinitions)
+      .values({
+        formCode: f.formCode,
+        version: f.version,
+        regulationRef: f.regulationRef,
+        title: f.title,
+        effectiveFrom: f.effectiveFrom,
+        layout: { sheetName: f.sheetName, headerLastRow: f.headerLastRow, cells: f.cells, mergedRanges: f.mergedRanges, columns: f.columns },
+      })
+      .onConflictDoNothing();
+  }
 
   for (const kec of SAMPLE_REGIONS) {
     await db.insert(regions).values({ code: kec.code, name: kec.name, level: 'kecamatan' }).onConflictDoNothing();

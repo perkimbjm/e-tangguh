@@ -15,6 +15,7 @@ import { FilesModule } from './modules/files/files.module';
 import { PersonsModule } from './modules/persons/persons.module';
 import { RegionsModule } from './modules/regions/regions.module';
 import { FiscalYearsModule } from './modules/spm/fiscal-years/fiscal-years.module';
+import { SpmModule } from './modules/spm/spm.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -29,6 +30,7 @@ import { UsersModule } from './modules/users/users.module';
     UsersModule,
     PersonsModule,
     FiscalYearsModule,
+    SpmModule,
   ],
   controllers: [HealthController],
   providers: [

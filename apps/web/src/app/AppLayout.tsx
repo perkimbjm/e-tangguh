@@ -6,6 +6,8 @@ import { FiscalYearProvider } from '../lib/fiscal-year';
 import { useSession } from '../lib/session';
 
 const SPM_ROLES = ['pendata_kelurahan', 'operator_bpbd', 'admin_bpbd', 'super_admin'];
+const BPBD_ROLES = ['operator_bpbd', 'admin_bpbd', 'super_admin'];
+const navCls = ({ isActive }: { isActive: boolean }) => (isActive ? 'underline' : '');
 
 export function AppLayout() {
   const { user, logout } = useSession();
@@ -30,10 +32,31 @@ export function AppLayout() {
       <header className="bg-blue-900 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <span className="text-lg font-semibold">e-Tangguh</span>
-          <nav aria-label="Navigasi utama" className="flex gap-4">
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'underline' : '')}>
+          <nav aria-label="Navigasi utama" className="flex flex-wrap gap-4">
+            <NavLink to="/" end className={navCls}>
               Beranda
             </NavLink>
+            {spm && (
+              <>
+                <NavLink to="/spm/warga" className={navCls}>
+                  Data warga
+                </NavLink>
+                <NavLink to="/spm/impor" className={navCls}>
+                  Impor
+                </NavLink>
+                {BPBD_ROLES.includes(user!.role) && (
+                  <NavLink to="/spm/persetujuan" className={navCls}>
+                    Persetujuan
+                  </NavLink>
+                )}
+                <NavLink to="/spm/kelengkapan" className={navCls}>
+                  Kelengkapan
+                </NavLink>
+                <NavLink to="/spm/kawasan" className={navCls}>
+                  Kawasan rawan
+                </NavLink>
+              </>
+            )}
           </nav>
           <div className="flex flex-wrap items-center gap-3">
             {spm && <FiscalYearSwitcher />}

@@ -1,0 +1,21 @@
+{
+  "name": "@etangguh/spm-fixtures",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pembangkit lembar kerja SPM sintetis untuk uji (tidak ada data warga nyata)",
+  "type": "commonjs",
+  "main": "src/resident-sheet.ts",
+  "scripts": {
+    "gen": "tsx src/gen-resident-sheet.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@etangguh/shared": "workspace:*",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
