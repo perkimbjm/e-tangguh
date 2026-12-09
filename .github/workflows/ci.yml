@@ -63,7 +63,7 @@ jobs:
       PORT: '3000'
       FIELD_ENC_KEY_VERSION: '1'
       LOGIN_RATE_LIMIT: '100'
-      FILE_STORAGE_DIR: ${{ runner.temp }}/storage
+      FILE_STORAGE_DIR: /tmp/etangguh-e2e-storage
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
