@@ -1,7 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createTestApp, loginAs, maxAuditId, setTestEnv, testPool, type Session } from '../helpers/app';
+import {
+  createTestApp,
+  loginAs,
+  maxAuditId,
+  setTestEnv,
+  testPool,
+  type Session,
+} from '../helpers/app';
 import { createNamedKelurahan, prepareYear } from './spm-setup';
 
 const YEAR = 2042;
@@ -51,7 +58,10 @@ describe('akses data warga per kelurahan (US1)', () => {
   });
 
   it('pendata menambah warga kelurahannya → status menunggu persetujuan', async () => {
-    const res = await pendataA.agent.post(`/api/v1/spm/${YEAR}/residents`).set('x-csrf-token', pendataA.csrf).send(body(kelA.id, NIK));
+    const res = await pendataA.agent
+      .post(`/api/v1/spm/${YEAR}/residents`)
+      .set('x-csrf-token', pendataA.csrf)
+      .send(body(kelA.id, NIK));
     expect(res.status).toBe(201);
     const list = await pendataA.agent.get(`/api/v1/spm/${YEAR}/residents`);
     expect(list.status).toBe(200);
@@ -67,10 +77,15 @@ describe('akses data warga per kelurahan (US1)', () => {
       .set('x-csrf-token', pendataA.csrf)
       .send(body(kelB.id, '9900021505800002'));
     expect(write.status).toBe(403);
-    const created = await op.agent.post(`/api/v1/spm/${YEAR}/residents`).set('x-csrf-token', op.csrf).send(body(kelB.id, '9900021505800003'));
+    const created = await op.agent
+      .post(`/api/v1/spm/${YEAR}/residents`)
+      .set('x-csrf-token', op.csrf)
+      .send(body(kelB.id, '9900021505800003'));
     expect(created.status).toBe(201);
     expect(created.body.resident.approvalStatus).toBe('disetujui');
-    const detail = await pendataA.agent.get(`/api/v1/spm/${YEAR}/residents/${created.body.resident.id}`);
+    const detail = await pendataA.agent.get(
+      `/api/v1/spm/${YEAR}/residents/${created.body.resident.id}`,
+    );
     expect(detail.status).toBe(403);
   });
 
@@ -84,9 +99,28 @@ describe('akses data warga per kelurahan (US1)', () => {
     const detail = await op.agent.get(`/api/v1/spm/${YEAR}/residents/${id}`);
     expect(detail.status).toBe(200);
     expect(detail.body.nik).toBe(NIK);
-    const { rows } = await pool.query(`SELECT action, entity_id, detail::text d FROM audit_log WHERE id > $1`, [before]);
+    const { rows } = await pool.query(
+      `SELECT action, entity_id, detail::text d FROM audit_log WHERE id > $1`,
+      [before],
+    );
     expect(rows.map((r) => r.action)).toContain('resident.view_detail');
     expect(rows.map((r) => r.d).join(' ')).not.toContain(NIK);
+  });
+
+  it('pencarian NIK hanya lewat badan POST; NIK di query string ditolak', async () => {
+    expect((await op.agent.get(`/api/v1/spm/${YEAR}/residents?nik=${NIK}`)).status).toBe(400);
+    const res = await op.agent
+      .post(`/api/v1/spm/${YEAR}/residents/search`)
+      .set('x-csrf-token', op.csrf)
+      .send({ nik: NIK });
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+    expect(JSON.stringify(res.body)).not.toContain(NIK); // hasil tetap tersamar
+    const miss = await op.agent
+      .post(`/api/v1/spm/${YEAR}/residents/search`)
+      .set('x-csrf-token', op.csrf)
+      .send({ nik: '9900000000000000' });
+    expect(miss.body.items).toHaveLength(0);
   });
 
   it('operator menyetujui antrean kelurahan', async () => {

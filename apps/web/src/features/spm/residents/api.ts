@@ -23,7 +23,7 @@ export interface ResidentFilter {
   cursor?: string;
 }
 
-/** Menyusun query string tanpa nilai kosong. NIK dikirim sebagai parameter pencarian saja. */
+/** Menyusun query string tanpa nilai kosong. NIK TIDAK boleh lewat sini (lihat useResidents). */
 export function toQuery(params: Record<string, string | undefined>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v) sp.set(k, v);
@@ -36,7 +36,14 @@ const base = (fy: number) => `/spm/${fy}/residents`;
 export function useResidents(fy: number | undefined, filter: ResidentFilter) {
   return useQuery({
     queryKey: ['spm', fy, 'residents', filter],
-    queryFn: () => api<ResidentListPage>(`${base(fy!)}${toQuery({ ...filter })}`),
+    // Pencarian NIK lewat badan POST agar NIK tidak muncul di URL/log akses.
+    queryFn: () =>
+      filter.nik
+        ? api<ResidentListPage>(`${base(fy!)}/search`, {
+            method: 'POST',
+            body: Object.fromEntries(Object.entries(filter).filter(([, v]) => v)),
+          })
+        : api<ResidentListPage>(`${base(fy!)}${toQuery({ ...filter })}`),
     enabled: !!fy,
   });
 }
@@ -79,8 +86,9 @@ export function useDeactivateResident(fy: number | undefined) {
 export function useApproval(fy: number | undefined) {
   const invalidate = useInvalidate(fy);
   return useMutation({
-    mutationFn: (v: { action: 'approve'; input: ApproveInput } | { action: 'return'; input: ReturnInput }) =>
-      api<{ updated: number }>(`${base(fy!)}/${v.action}`, { method: 'POST', body: v.input }),
+    mutationFn: (
+      v: { action: 'approve'; input: ApproveInput } | { action: 'return'; input: ReturnInput },
+    ) => api<{ updated: number }>(`${base(fy!)}/${v.action}`, { method: 'POST', body: v.input }),
     onSuccess: invalidate,
   });
 }

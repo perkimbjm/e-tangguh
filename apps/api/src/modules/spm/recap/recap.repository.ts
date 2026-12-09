@@ -1,9 +1,24 @@
-import { type CellDefinition, POSITION_LABEL, type OfficerPosition, type RecapDrillRow, type RecapKelurahan, variationLabel } from '@etangguh/shared';
+import {
+  type CellDefinition,
+  POSITION_LABEL,
+  type OfficerPosition,
+  type RecapDrillRow,
+  type RecapKelurahan,
+  variationLabel,
+} from '@etangguh/shared';
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { DbService } from '../../../db/db.module';
 import { maskId16 } from '../../persons/nik';
-import { officerBase, officerPredicateSql, predicateSql, residentAggregate, residentBase, zoneBase } from './recap-query.builder';
+import { fastAggregateSql, isFastCell } from './recap-fast-path';
+import {
+  officerBase,
+  officerPredicateSql,
+  predicateSql,
+  residentAggregate,
+  residentBase,
+  zoneBase,
+} from './recap-query.builder';
 
 const CHUNK = 250;
 
@@ -32,9 +47,23 @@ export class RecapRepository {
   }
 
   /** Nilai seluruh sel warga dan kawasan; kunci = `${rowKey}|${colKey}`. */
-  async aggregate(fiscalYearId: string, scope: string | null, cells: CellDefinition[]): Promise<Map<string, number>> {
+  async aggregate(
+    fiscalYearId: string,
+    scope: string | null,
+    cells: CellDefinition[],
+  ): Promise<Map<string, number>> {
     const out = new Map<string, number>();
-    const resident = cells.filter((c) => c.source === 'resident');
+    const fast = cells.filter(isFastCell);
+    if (fast.length) {
+      const rows = await this.rows<{ i: number; n: string | null }>(
+        fastAggregateSql(fiscalYearId, scope, fast),
+      );
+      for (const r of rows) {
+        const c = fast[Number(r.i)]!;
+        out.set(`${c.rowKey}|${c.colKey}`, Number(r.n ?? 0)); // NULL = sel tanpa baris penyusun
+      }
+    }
+    const resident = cells.filter((c) => c.source === 'resident' && !isFastCell(c));
     for (let i = 0; i < resident.length; i += CHUNK) {
       const part = resident.slice(i, i + CHUNK);
       const cols = sql.join(
@@ -56,7 +85,10 @@ export class RecapRepository {
     for (let i = 0; i < officer.length; i += CHUNK) {
       const part = officer.slice(i, i + CHUNK);
       const cols = sql.join(
-        part.map((c, j) => sql`count(*) FILTER (WHERE ${officerPredicateSql(c.predicate, fiscalYearId)}) AS ${sql.raw(`c${j}`)}`),
+        part.map(
+          (c, j) =>
+            sql`count(*) FILTER (WHERE ${officerPredicateSql(c.predicate, fiscalYearId)}) AS ${sql.raw(`c${j}`)}`,
+        ),
         sql`, `,
       );
       const [row] = await this.rows<Record<string, string>>(
@@ -68,14 +100,29 @@ export class RecapRepository {
   }
 
   /** Baris penyusun satu sel. NIK/KK hanya 4 digit terakhir. */
-  async drill(fiscalYearId: string, scope: string | null, cell: CellDefinition): Promise<RecapDrillRow[]> {
+  async drill(
+    fiscalYearId: string,
+    scope: string | null,
+    cell: CellDefinition,
+  ): Promise<RecapDrillRow[]> {
     if (cell.source === 'officer') {
-      const rows = await this.rows<{ id: string; full_name: string; position: OfficerPosition; kel: string | null }>(sql`
+      const rows = await this.rows<{
+        id: string;
+        full_name: string;
+        position: OfficerPosition;
+        kel: string | null;
+      }>(sql`
         SELECT o.id, p.full_name, o.position, k.name AS kel
         FROM officer_records o JOIN persons p ON p.id = o.person_id LEFT JOIN regions k ON k.id = o.duty_kelurahan_id
         WHERE ${officerBase(fiscalYearId, scope)} AND ${officerPredicateSql(cell.predicate, fiscalYearId)}
         ORDER BY k.name, p.full_name, o.id`);
-      return rows.map((r) => ({ kind: 'petugas', id: r.id, fullName: r.full_name, position: POSITION_LABEL[r.position], kelurahanName: r.kel }));
+      return rows.map((r) => ({
+        kind: 'petugas',
+        id: r.id,
+        fullName: r.full_name,
+        position: POSITION_LABEL[r.position],
+        kelurahanName: r.kel,
+      }));
     }
     const where = sql`${residentBase(fiscalYearId, scope)} AND ${predicateSql(cell.predicate, 'r')}`;
     if (cell.source === 'hazard_zone') {
@@ -85,7 +132,14 @@ export class RecapRepository {
       return rows.map((r) => ({ kind: 'kelurahan', id: r.id, name: r.name }));
     }
     if (cell.measure === 'jiwa') {
-      const rows = await this.rows<{ id: string; full_name: string; nik_last4: string | null; kel: string; rw: string; rt: string }>(sql`
+      const rows = await this.rows<{
+        id: string;
+        full_name: string;
+        nik_last4: string | null;
+        kel: string;
+        rw: string;
+        rt: string;
+      }>(sql`
         SELECT r.id, p.full_name, p.nik_last4, k.name AS kel, r.rw, r.rt
         FROM resident_records r JOIN persons p ON p.id = r.person_id JOIN regions k ON k.id = r.kelurahan_id
         WHERE ${where} ORDER BY k.name, p.full_name, r.id`);
@@ -100,8 +154,15 @@ export class RecapRepository {
       }));
     }
     const byVariation = cell.measure === 'kk_variasi';
-    const having = cell.measure === 'kk_miskin' ? sql`HAVING bool_or(r.is_family_head AND r.is_poor)` : sql``;
-    const rows = await this.rows<{ family_id: string; kk_last4: string; head: string | null; members: string; mask: number | null }>(sql`
+    const having =
+      cell.measure === 'kk_miskin' ? sql`HAVING bool_or(r.is_family_head AND r.is_poor)` : sql``;
+    const rows = await this.rows<{
+      family_id: string;
+      kk_last4: string;
+      head: string | null;
+      members: string;
+      mask: number | null;
+    }>(sql`
       SELECT r.family_id, f.kk_last4, max(p.full_name) FILTER (WHERE r.is_family_head) AS head, count(*) AS members,
         ${byVariation ? sql`r.hazard_mask` : sql`NULL::smallint`} AS mask
       FROM resident_records r JOIN persons p ON p.id = r.person_id JOIN families f ON f.id = r.family_id

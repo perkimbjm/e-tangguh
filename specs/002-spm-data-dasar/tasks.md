@@ -417,14 +417,37 @@ lagi; arsip revisi sebelumnya tetap dapat diunduh.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T122 [P] Uji matriks izin menyeluruh di `apps/api/test/spm/permission-matrix.int.spec.ts`: setiap jalur pada contracts/api.md × setiap peran, termasuk tepat satu entri audit per jalur bertanda "Audit: ya"
-- [ ] T123 [P] Uji beban rekap di `tools/spm-fixtures/load-test.ts` (skrip `spm:load-test --residents 200000`): rekap seluruh kota ≤ 5 detik; catat hasil di `specs/002-spm-data-dasar/load-test-result.md`
-- [ ] T124 [P] Lengkapi berkas emas untuk Form 5.A.5 dan 5.A.7-5.A.12 di `apps/api/test/spm/export-golden.int.spec.ts` terhadap rujukan di `specs/002-spm-data-dasar/reference/form-headers/`; Form 5.A.9 memakai `official_title`
-- [ ] T125 [P] Uji ujung-ke-ujung alur utama di `apps/web/tests/spm/import-approve-recap.e2e.ts` beserta pemindaian aksesibilitas (axe) pada layar warga, impor, rekap
-- [ ] T126 [P] Tulis panduan operator dan pendata dalam bahasa Indonesia di `docs/spm/panduan-pendata.md`, `docs/spm/panduan-operator.md`, `docs/spm/finalisasi-dan-revisi.md`
-- [ ] T127 Jalankan `pnpm lint` dan pecah setiap berkas yang melampaui 400 baris; pastikan pemeriksaan `max-lines` aktif di CI tanpa pengecualian selain migrasi
-- [ ] T128 Tinjau keamanan: tidak ada NIK/KK/alamat pada log aplikasi, `audit_log.detail`, URL, atau pesan galat; cadangan terenkripsi terdokumentasi di `docs/operasi/cadangan.md`
-- [ ] T129 Jalankan seluruh skenario quickstart.md dan catat hasilnya di `specs/002-spm-data-dasar/quickstart-result.md`
+- [X] T122 [P] Uji matriks izin menyeluruh di `apps/api/test/spm/permission-matrix.int.spec.ts`: setiap jalur pada contracts/api.md × setiap peran, termasuk tepat satu entri audit per jalur bertanda "Audit: ya"
+- [X] T123 [P] Uji beban rekap di `tools/spm-fixtures/load-test.ts` (skrip `spm:load-test --residents 200000`): rekap seluruh kota ≤ 5 detik; catat hasil di `specs/002-spm-data-dasar/load-test-result.md`
+- [X] T124 [P] Lengkapi berkas emas untuk Form 5.A.5 dan 5.A.7-5.A.12 di `apps/api/test/spm/export-golden.int.spec.ts` terhadap rujukan di `specs/002-spm-data-dasar/reference/form-headers/`; Form 5.A.9 memakai `official_title`
+- [X] T125 [P] Uji ujung-ke-ujung alur utama di `apps/web/tests/spm/import-approve-recap.e2e.ts` beserta pemindaian aksesibilitas (axe) pada layar warga, impor, rekap
+- [X] T126 [P] Tulis panduan operator dan pendata dalam bahasa Indonesia di `docs/spm/panduan-pendata.md`, `docs/spm/panduan-operator.md`, `docs/spm/finalisasi-dan-revisi.md`
+- [X] T127 Jalankan `pnpm lint` dan pecah setiap berkas yang melampaui 400 baris; pastikan pemeriksaan `max-lines` aktif di CI tanpa pengecualian selain migrasi
+- [X] T128 Tinjau keamanan: tidak ada NIK/KK/alamat pada log aplikasi, `audit_log.detail`, URL, atau pesan galat; cadangan terenkripsi terdokumentasi di `docs/operasi/cadangan.md`
+- [X] T129 Jalankan seluruh skenario quickstart.md dan catat hasilnya di `specs/002-spm-data-dasar/quickstart-result.md`
+
+**Catatan implementasi Phase 9 (2026-12-09)**:
+
+- T122: `permission-matrix.int.spec.ts` membandingkan rute aktual (metadata Nest) dengan salinan
+  tabel kontrak, menguji 401/403 untuk 58 jalur × 6 peran, dan memastikan tepat satu entri audit per
+  permintaan berhasil pada sampel 14 aksi ("Audit: ya") serta nol pada jalur lain/gagal. Dua jalur
+  yang sudah ada tetapi belum tercatat ditambahkan ke kontrak: `GET /:fy/events/:id` dan
+  `POST /:fy/corrections/:id/resolve`.
+- T123: target awalnya GAGAL (5.A.3 ±6,9 detik); ditambahkan jalur cepat
+  `recap/recap-fast-path.ts`. Hasil akhir LULUS; rincian di `load-test-result.md`. Uji beban
+  memakai basis data terpisah dan menolak tahun berstatus final.
+- T124: kepala XLSX 12 formulir sudah dibandingkan sejak US2–US5; ditambah pemeriksaan judul resmi
+  (`official_title`, 5.A.9) dan isi ZIP (judul tiap XLSX, tanda tangan PDF).
+- T125: lingkungan E2E disiapkan `pnpm spm:e2e-seed` (basis data harus bernama *test/e2e/load*).
+  Lembar kerja dibuat lewat CLI pembangkit karena exceljs tidak dapat dimuat di pemuat ESM
+  Playwright. E2E belum masuk CI.
+- T127: tidak ada berkas > 400 baris (terbesar 302); `max-lines` hanya dikecualikan untuk migrasi.
+- T128: temuan — filter `nik` pada `GET /residents?nik=` membuat NIK tercatat di URL. Diperbaiki:
+  `nik` ditolak di query string, pencarian NIK lewat `POST /:fy/residents/search` (kontrak dan
+  layar web diperbarui). Log, `audit_log.detail`, dan pesan galat tidak ditemukan memuat NIK/KK/alamat.
+  Cadangan terenkripsi: `docs/operasi/cadangan.md`.
+- T129: `quickstart-result.md`; skenario 2, 3, 8 sebelumnya belum diuji otomatis dan kini
+  ditambahkan. Skenario 10 sebagian (sumber relawan belum terhubung → 501).
 
 ---
 

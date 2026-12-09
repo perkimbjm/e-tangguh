@@ -15,7 +15,10 @@
     "test:integration": "pnpm --filter @etangguh/api test:integration",
     "test:e2e": "pnpm --filter @etangguh/web test:e2e",
     "typecheck": "pnpm -r typecheck",
-    "spm:gen-fixture": "pnpm --filter @etangguh/spm-fixtures gen"
+    "spm:gen-fixture": "pnpm --filter @etangguh/spm-fixtures gen",
+    "spm:load-test": "pnpm --filter @etangguh/spm-fixtures load-test",
+    "db:seed:spm": "pnpm --filter @etangguh/api db:seed:spm",
+    "spm:e2e-seed": "pnpm --filter @etangguh/spm-fixtures e2e-seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

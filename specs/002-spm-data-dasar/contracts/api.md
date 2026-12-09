@@ -30,7 +30,8 @@ S = super_admin. Kolom "Audit" = tercatat di `audit_log`.
 
 | Metode | Jalur | Peran | Audit | Keterangan |
 |---|---|---|---|---|
-| GET | /:fy/residents | K O A S | | filter kelurahan, RT/RW, status persetujuan, nama, `nik` (cocok persis); NIK/KK tersamar; paginasi kursor |
+| GET | /:fy/residents | K O A S | | filter kelurahan, RT/RW, status persetujuan, nama; NIK/KK tersamar; paginasi kursor. `nik` ditolak di query string |
+| POST | /:fy/residents/search | K O A S | | filter sama + `nik` (cocok persis) di badan, agar NIK tidak tercatat di URL/log akses |
 | GET | /:fy/residents/:id | K O A S | ya | rincian dengan NIK/KK utuh |
 | POST | /:fy/residents | K O A S | ya | mencari `persons` lewat NIK sebelum membuat baru |
 | PATCH | /:fy/residents/:id | K O A S | ya | wajib `row_version`; 409 bila usang |
@@ -40,6 +41,7 @@ S = super_admin. Kolom "Audit" = tercatat di `audit_log`.
 | GET | /:fy/completeness | K O A S | | per kelurahan: jumlah, menunggu, belum lengkap, tanpa NIK |
 | POST | /persons/:id/merge | A S | ya | gabung catatan ganda |
 | GET/POST | /:fy/corrections | O A S | ya (POST) | permintaan pembetulan dari warga |
+| POST | /:fy/corrections/:id/resolve | O A S | ya | menyelesaikan permintaan pembetulan |
 
 ## Impor dan templat
 
@@ -61,6 +63,7 @@ S = super_admin. Kolom "Audit" = tercatat di `audit_log`.
 | POST | /:fy/officers/from-volunteer/:volunteerId | O A S | ya |
 | PATCH/DELETE | /:fy/officers/:id | O A S | ya |
 | GET/POST | /:fy/events | O A S | ya (POST) |
+| GET | /:fy/events/:id | O A S | |
 | PATCH | /:fy/events/:id | O A S | ya |
 | GET/POST | /:fy/events/:id/affected | O A S | ya (POST) |
 | PATCH | /:fy/events/:id/affected/:personId | O A S | ya |

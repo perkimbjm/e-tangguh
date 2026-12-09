@@ -7,9 +7,21 @@ import {
   residentCreateSchema,
   residentDeactivateSchema,
   residentListQuerySchema,
+  residentSearchSchema,
   residentUpdateSchema,
 } from '@etangguh/shared';
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { ZodValidationPipe } from '../../../common/pipes/zod-validation.pipe';
@@ -32,10 +44,25 @@ export class ResidentsController {
     return this.residents.list(user, fy, q);
   }
 
+  /** Sama dengan daftar, tetapi filter dikirim di badan agar NIK tidak tercatat di URL. */
+  @Post('search')
+  @HttpCode(200)
+  search(
+    @CurrentUser() user: SessionUser,
+    @Param('fy', ParseIntPipe) fy: number,
+    @Body(new ZodValidationPipe(residentSearchSchema)) q: ResidentListQuery,
+  ) {
+    return this.residents.list(user, fy, q);
+  }
+
   /** Rincian memuat NIK/KK utuh: setiap pembukaan tercatat audit (FR-024). */
   @Get(':id')
   @Audit('resident.view_detail', 'resident_record')
-  detail(@CurrentUser() user: SessionUser, @Param('fy', ParseIntPipe) fy: number, @Param('id', new ParseUUIDPipe()) id: string) {
+  detail(
+    @CurrentUser() user: SessionUser,
+    @Param('fy', ParseIntPipe) fy: number,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
     return this.residents.detail(user, fy, id);
   }
 

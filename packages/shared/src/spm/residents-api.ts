@@ -42,21 +42,33 @@ export interface HazardZoneDto {
 
 // ---- Warga ----
 
-export const residentListQuerySchema = z
+const residentListFields = z
   .object({
     kelurahanId: z.string().uuid().optional(),
     rw: rtRwOpt.optional(),
     rt: rtRwOpt.optional(),
     status: z.enum(APPROVAL_STATUSES).optional(),
     q: z.string().trim().min(2).max(100).optional(),
-    nik: z.string().trim().regex(/^\d{16}$/, 'NIK harus 16 digit').optional(),
+    nik: z
+      .string()
+      .trim()
+      .regex(/^\d{16}$/, 'NIK harus 16 digit')
+      .optional(),
     batchId: z.string().uuid().optional(),
     active: z.enum(['ya', 'tidak', 'semua']).default('ya'),
     cursor: z.string().max(500).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(50),
   })
   .strict();
-export type ResidentListQuery = z.infer<typeof residentListQuerySchema>;
+
+/**
+ * Filter daftar warga lewat query string. Sengaja TANPA `nik`: NIK tidak boleh muncul di URL
+ * (log akses, riwayat peramban). Pencarian NIK memakai `POST /:fy/residents/search`.
+ */
+export const residentListQuerySchema = residentListFields.omit({ nik: true });
+/** Badan `POST /:fy/residents/search`: filter yang sama ditambah `nik` (cocok persis). */
+export const residentSearchSchema = residentListFields;
+export type ResidentListQuery = z.infer<typeof residentSearchSchema>;
 
 /** Baris daftar: NIK/KK tersamar; tanpa alamat, kondisi ekonomi, dan kebutuhan khusus. */
 export interface ResidentListItem {
@@ -130,7 +142,10 @@ export const approveSchema = z
 export type ApproveInput = z.infer<typeof approveSchema>;
 
 export const returnSchema = z
-  .object({ ...selector, note: z.string().trim().min(3, 'Catatan pengembalian wajib diisi').max(1000) })
+  .object({
+    ...selector,
+    note: z.string().trim().min(3, 'Catatan pengembalian wajib diisi').max(1000),
+  })
   .strict()
   .refine(exactlyOne, { message: 'Pilih tepat satu: batchId, kelurahanId, atau ids' });
 export type ReturnInput = z.infer<typeof returnSchema>;
@@ -157,7 +172,10 @@ export const correctionCreateSchema = z
 export type CorrectionCreateInput = z.infer<typeof correctionCreateSchema>;
 
 export const correctionResolveSchema = z
-  .object({ status: z.enum(['diterima', 'ditolak']), resolutionNote: z.string().trim().min(3).max(2000) })
+  .object({
+    status: z.enum(['diterima', 'ditolak']),
+    resolutionNote: z.string().trim().min(3).max(2000),
+  })
   .strict();
 export type CorrectionResolveInput = z.infer<typeof correctionResolveSchema>;
 

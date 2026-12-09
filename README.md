@@ -10,12 +10,12 @@ bencana dan basis data relawan. Spesifikasi ada di `specs/`, konstitusi di
 
 ## Struktur
 
-| Folder | Isi |
-|---|---|
-| `apps/api` | API NestJS (`/api/v1`), Drizzle ORM, migrasi di `src/db/migrations` |
-| `apps/web` | Antarmuka React + Vite + Tailwind |
+| Folder            | Isi                                                                  |
+| ----------------- | -------------------------------------------------------------------- |
+| `apps/api`        | API NestJS (`/api/v1`), Drizzle ORM, migrasi di `src/db/migrations`  |
+| `apps/web`        | Antarmuka React + Vite + Tailwind                                    |
 | `packages/shared` | Skema Zod, peran, jenis bencana, kelompok umur (dipakai API dan web) |
-| `infra` | Docker Compose PostgreSQL + PostGIS untuk pengembangan |
+| `infra`           | Docker Compose PostgreSQL + PostGIS untuk pengembangan               |
 
 ## Menjalankan di komputer pengembang
 
@@ -69,6 +69,15 @@ TEST_DATABASE_URL=postgres://etangguh:etangguh@localhost:5432/etangguh_test pnpm
 ```
 
 `pnpm lint` juga menegakkan batas 400 baris per berkas kode (konstitusi Prinsip VI).
+
+## Dokumentasi SPM
+
+- Panduan pendata: `docs/spm/panduan-pendata.md`
+- Panduan operator (termasuk uji ujung-ke-ujung): `docs/spm/panduan-operator.md`
+- Finalisasi, revisi, salin maju: `docs/spm/finalisasi-dan-revisi.md`
+- Cadangan terenkripsi: `docs/operasi/cadangan.md`
+- Uji beban rekap: `pnpm spm:load-test --residents 200000` (basis data terpisah; hasil di
+  `specs/002-spm-data-dasar/load-test-result.md`)
 
 ## Catatan keamanan
 
