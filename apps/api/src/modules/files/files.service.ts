@@ -38,9 +38,17 @@ export class FilesService {
   ) {}
 
   /** Menyimpan berkas setelah memeriksa tipe dari isi (bukan nama atau header klien). */
-  async store(owner: SessionUser, kind: FileKind, data: Buffer): Promise<FileRow> {
+  async store(
+    owner: SessionUser,
+    kind: FileKind,
+    data: Buffer,
+    opts: { maxBytes?: number } = {},
+  ): Promise<FileRow> {
+    const max = opts.maxBytes ?? MAX_FILE_BYTES;
     if (data.length === 0) throw Errors.validation({ file: 'Berkas kosong' });
-    if (data.length > MAX_FILE_BYTES) throw Errors.validation({ file: 'Berkas melebihi 10 MB' });
+    if (data.length > max) {
+      throw Errors.validation({ file: `Berkas melebihi ${Math.round(max / 1024 / 1024)} MB` });
+    }
     const detected = await FileType.fromBuffer(data);
     if (!detected || !ALLOWED[kind].includes(detected.mime)) {
       throw Errors.validation({ file: 'Tipe berkas tidak diizinkan untuk jenis ini' });
@@ -75,6 +83,16 @@ export class FilesService {
     if (!row || (row.ownerUserId !== user.id && !READ_ANY.includes(user.role))) {
       throw Errors.notFound('Berkas tidak ditemukan');
     }
+    return { row, stream: await this.storage.read(row.storageKey) };
+  }
+
+  /**
+   * Membuka berkas tanpa pemeriksaan pemilik. Hanya untuk berkas sistem (mis. arsip finalisasi)
+   * yang otorisasinya sudah ditegakkan pemanggil lewat `@Roles`.
+   */
+  async openSystem(id: string): Promise<{ row: FileRow; stream: Readable }> {
+    const [row] = await this.dbs.db.select().from(files).where(eq(files.id, id)).limit(1);
+    if (!row) throw Errors.notFound('Berkas tidak ditemukan');
     return { row, stream: await this.storage.read(row.storageKey) };
   }
 }

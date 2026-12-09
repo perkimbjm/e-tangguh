@@ -72,6 +72,11 @@ export function AppLayout() {
                     </NavLink>
                   </>
                 )}
+                {BPBD_ROLES.includes(user!.role) && (
+                  <NavLink to="/spm/tahun-anggaran" className={navCls}>
+                    Tahun anggaran
+                  </NavLink>
+                )}
                 <NavLink to="/spm/rekap" className={navCls}>
                   Rekap
                 </NavLink>

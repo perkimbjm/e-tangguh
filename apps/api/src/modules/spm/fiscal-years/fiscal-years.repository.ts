@@ -12,7 +12,11 @@ export class FiscalYearsRepository {
   }
 
   async findByYear(year: number): Promise<FiscalYearRow | null> {
-    const [row] = await this.dbs.db.select().from(fiscalYears).where(eq(fiscalYears.year, year)).limit(1);
+    const [row] = await this.dbs.db
+      .select()
+      .from(fiscalYears)
+      .where(eq(fiscalYears.year, year))
+      .limit(1);
     return row ?? null;
   }
 
@@ -28,12 +32,23 @@ export class FiscalYearsRepository {
   }
 
   async insert(values: typeof fiscalYears.$inferInsert): Promise<FiscalYearRow | null> {
-    const [row] = await this.dbs.db.insert(fiscalYears).values(values).onConflictDoNothing().returning();
+    const [row] = await this.dbs.db
+      .insert(fiscalYears)
+      .values(values)
+      .onConflictDoNothing()
+      .returning();
     return row ?? null;
   }
 
-  async update(id: string, values: Partial<typeof fiscalYears.$inferInsert>): Promise<FiscalYearRow> {
-    const [row] = await this.dbs.db.update(fiscalYears).set(values).where(eq(fiscalYears.id, id)).returning();
+  async update(
+    id: string,
+    values: Partial<typeof fiscalYears.$inferInsert>,
+  ): Promise<FiscalYearRow> {
+    const [row] = await this.dbs.db
+      .update(fiscalYears)
+      .set(values)
+      .where(eq(fiscalYears.id, id))
+      .returning();
     return row!;
   }
 

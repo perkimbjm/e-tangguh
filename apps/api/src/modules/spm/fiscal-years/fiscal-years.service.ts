@@ -1,4 +1,5 @@
 import type {
+  CopyForwardSummary,
   CreateFiscalYearInput,
   FiscalYearDto,
   FiscalYearSettingsInput,
@@ -7,10 +8,15 @@ import type {
 import { DEFAULT_AGE_BANDS } from '@etangguh/shared';
 import { Injectable } from '@nestjs/common';
 import { Errors } from '../../../common/errors/api-exception';
+import { DbService } from '../../../db/db.module';
 import type { FiscalYearRow } from '../../../db/schema';
+import { CopyForwardService } from './copy-forward.service';
 import { FiscalYearsRepository } from './fiscal-years.repository';
 
-export function toFiscalYearDto(r: FiscalYearRow): FiscalYearDto {
+export function toFiscalYearDto(
+  r: FiscalYearRow,
+  yearOf: (id: string) => number | null = () => null,
+): FiscalYearDto {
   return {
     id: r.id,
     year: r.year,
@@ -19,15 +25,23 @@ export function toFiscalYearDto(r: FiscalYearRow): FiscalYearDto {
     ageReferenceDate: r.ageReferenceDate,
     ageBands: r.ageBands,
     finalizedAt: r.finalizedAt ? r.finalizedAt.toISOString() : null,
+    revisionReason: r.revisionReason,
+    copiedFromYear: r.copiedFromId ? yearOf(r.copiedFromId) : null,
   };
 }
 
 @Injectable()
 export class FiscalYearsService {
-  constructor(private readonly repo: FiscalYearsRepository) {}
+  constructor(
+    private readonly repo: FiscalYearsRepository,
+    private readonly copyForward: CopyForwardService,
+    private readonly dbs: DbService,
+  ) {}
 
   async list(): Promise<FiscalYearDto[]> {
-    return (await this.repo.list()).map(toFiscalYearDto);
+    const rows = await this.repo.list();
+    const years = new Map(rows.map((r) => [r.id, r.year]));
+    return rows.map((r) => toFiscalYearDto(r, (id) => years.get(id) ?? null));
   }
 
   async get(year: number): Promise<FiscalYearRow> {
@@ -48,19 +62,50 @@ export class FiscalYearsService {
     return row;
   }
 
-  async create(actor: SessionUser, input: CreateFiscalYearInput): Promise<FiscalYearDto> {
-    if (input.copyFrom !== undefined) {
-      // Salin maju dikerjakan pada US6 (T119).
-      throw Errors.notImplemented('Salin maju tahun anggaran belum tersedia');
+  async create(
+    actor: SessionUser,
+    input: CreateFiscalYearInput,
+  ): Promise<FiscalYearDto & { copied?: CopyForwardSummary }> {
+    if (input.copyFrom === undefined) {
+      const row = await this.repo.insert({
+        year: input.year,
+        ageReferenceDate: `${input.year}-12-31`,
+        ageBands: DEFAULT_AGE_BANDS,
+        createdBy: actor.id,
+      });
+      if (!row) throw Errors.conflict(`Tahun anggaran ${input.year} sudah ada`);
+      return toFiscalYearDto(row);
     }
-    const row = await this.repo.insert({
-      year: input.year,
-      ageReferenceDate: `${input.year}-12-31`,
-      ageBands: DEFAULT_AGE_BANDS,
-      createdBy: actor.id,
+    if (input.copyFrom === input.year) {
+      throw Errors.validation({ copyFrom: 'Tahun sumber tidak boleh sama dengan tahun baru' });
+    }
+    const source = await this.get(input.copyFrom);
+    return this.dbs.transaction(async () => {
+      const row = await this.repo.insert({
+        year: input.year,
+        ageReferenceDate: `${input.year}-12-31`,
+        ageBands: source.ageBands,
+        copiedFromId: source.id,
+        createdBy: actor.id,
+      });
+      if (!row) throw Errors.conflict(`Tahun anggaran ${input.year} sudah ada`);
+      const copied = await this.copyForward.copy(source, row, actor.id);
+      // Umur dihitung ulang terhadap tanggal acuan tahun baru (koreksi manual dipertahankan).
+      await this.repo.recomputeAgeGroups(row);
+      return { ...toFiscalYearDto(row, () => source.year), copied };
     });
-    if (!row) throw Errors.conflict(`Tahun anggaran ${input.year} sudah ada`);
-    return toFiscalYearDto(row);
+  }
+
+  /** Mengunci baris tahun (FOR UPDATE) tanpa memeriksa status; untuk siklus revisi. */
+  async lockForCycle(year: number): Promise<FiscalYearRow> {
+    const row = await this.repo.lockByYear(year);
+    if (!row) throw Errors.notFound(`Tahun anggaran ${year} belum dibuka`);
+    return row;
+  }
+
+  /** Dipakai siklus finalisasi/revisi (modul SPM). */
+  async setCycleState(id: string, values: Partial<FiscalYearRow>): Promise<FiscalYearDto> {
+    return toFiscalYearDto(await this.repo.update(id, values));
   }
 
   async updateSettings(year: number, input: FiscalYearSettingsInput): Promise<FiscalYearDto> {

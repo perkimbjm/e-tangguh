@@ -116,7 +116,7 @@ Monorepo pnpm: `apps/api` (NestJS), `apps/web` (React + Vite), `packages/shared`
   Pemicu audit juga menolak `TRUNCATE`.
 - CHECK `birth_date <= CURRENT_DATE` diganti pemicu `persons_birth_date_guard` (CHECK dengan
   fungsi tidak immutable bermasalah saat dump/restore).
-- `POST /spm/fiscal-years` dengan `copyFrom` mengembalikan 501 sampai T119 (US6).
+- `POST /spm/fiscal-years` dengan `copyFrom` mengembalikan 501 sampai T119 (US6) — sudah tersedia sejak US6.
 - Penghitungan ulang `age_group` saat pengaturan tahun diubah ditambahkan bersama
   `resident_records` (US1).
 - Tambahan di luar daftar: `GET /health` (publik), `persons.int.spec.ts`, uji unit
@@ -378,16 +378,38 @@ lagi; arsip revisi sebelumnya tetap dapat diunduh.
 
 ### Tests for User Story 6
 
-- [ ] T115 [P] [US6] Uji integrasi siklus tahun di `apps/api/test/spm/fiscal-year-cycle.int.spec.ts`: finalisasi ditolak bila ada baris `menunggu`; tulis pada tahun final → 423 (layanan) dan ditolak pemicu (SQL langsung); revisi menaikkan `revision_no`; arsip revisi 0 tetap ada; salin maju menyalin warga aktif yang disetujui, kawasan, petugas, inventaris, tidak menyalin kejadian, dan menghitung ulang `age_group`
+- [X] T115 [P] [US6] Uji integrasi siklus tahun di `apps/api/test/spm/fiscal-year-cycle.int.spec.ts`: finalisasi ditolak bila ada baris `menunggu`; tulis pada tahun final → 423 (layanan) dan ditolak pemicu (SQL langsung); revisi menaikkan `revision_no`; arsip revisi 0 tetap ada; salin maju menyalin warga aktif yang disetujui, kawasan, petugas, inventaris, tidak menyalin kejadian, dan menghitung ulang `age_group`
 
 ### Implementation for User Story 6
 
-- [ ] T116 [US6] Buat skema `fiscal_year_snapshots` di `apps/api/src/db/schema/fiscal-year-snapshots.ts` (hanya-tambah): `revision_no`, `reason` (wajib untuk revisi), `recap_json`, `archive_file_id`, `sha256`; migrasi dan pemicu penolak `UPDATE`/`DELETE`
-- [ ] T117 [US6] Implementasikan finalisasi di `apps/api/src/modules/spm/fiscal-years/finalize.service.ts`: periksa tidak ada baris `menunggu`, hasilkan ZIP seluruh ekspor lewat layanan ekspor, simpan cuplikan rekap dan sidik SHA-256, ubah status ke `final` dalam satu transaksi
-- [ ] T118 [US6] Implementasikan revisi di `apps/api/src/modules/spm/fiscal-years/revision.service.ts`: `POST /:fy/revisions` dengan `reason` wajib → status `revisi`, `revision_no + 1`; finalisasi berikutnya membuat cuplikan baru
-- [ ] T119 [US6] Implementasikan salin maju di `apps/api/src/modules/spm/fiscal-years/copy-forward.service.ts`: `INSERT ... SELECT` per tabel dalam satu transaksi sesuai aturan data-model.md
-- [ ] T120 [US6] Lengkapi controller di `apps/api/src/modules/spm/fiscal-years/fiscal-years.controller.ts` dengan `finalize`, `revisions`, `snapshots`, `snapshots/:rev/archive`, dan `copy_from` pada `POST /fiscal-years`
-- [ ] T121 [P] [US6] Buat layar tahun anggaran di `apps/web/src/features/spm/fiscal-years/FiscalYearsPage.tsx`, `FinalizeDialog.tsx`, `RevisionDialog.tsx`, `SnapshotsTable.tsx`
+- [X] T116 [US6] Buat skema `fiscal_year_snapshots` di `apps/api/src/db/schema/fiscal-year-snapshots.ts` (hanya-tambah): `revision_no`, `reason` (wajib untuk revisi), `recap_json`, `archive_file_id`, `sha256`; migrasi dan pemicu penolak `UPDATE`/`DELETE`
+- [X] T117 [US6] Implementasikan finalisasi di `apps/api/src/modules/spm/fiscal-years/finalize.service.ts`: periksa tidak ada baris `menunggu`, hasilkan ZIP seluruh ekspor lewat layanan ekspor, simpan cuplikan rekap dan sidik SHA-256, ubah status ke `final` dalam satu transaksi
+- [X] T118 [US6] Implementasikan revisi di `apps/api/src/modules/spm/fiscal-years/revision.service.ts`: `POST /:fy/revisions` dengan `reason` wajib → status `revisi`, `revision_no + 1`; finalisasi berikutnya membuat cuplikan baru
+- [X] T119 [US6] Implementasikan salin maju di `apps/api/src/modules/spm/fiscal-years/copy-forward.service.ts`: `INSERT ... SELECT` per tabel dalam satu transaksi sesuai aturan data-model.md
+- [X] T120 [US6] Lengkapi controller di `apps/api/src/modules/spm/fiscal-years/fiscal-years.controller.ts` dengan `finalize`, `revisions`, `snapshots`, `snapshots/:rev/archive`, dan `copy_from` pada `POST /fiscal-years`
+- [X] T121 [P] [US6] Buat layar tahun anggaran di `apps/web/src/features/spm/fiscal-years/FiscalYearsPage.tsx`, `FinalizeDialog.tsx`, `RevisionDialog.tsx`, `SnapshotsTable.tsx`
+
+**Catatan implementasi US6 (2026-12-09)**:
+
+- Penempatan berkas berbeda dari rencana: finalisasi dan revisi digabung di
+  `fiscal-years/cycle/fiscal-year-cycle.service.ts` + `fiscal-year-cycle.controller.ts` dan
+  didaftarkan di `SpmModule` (bukan `FiscalYearsModule`), karena memakai `ExportsService` dan
+  `RecapService`; menaruhnya di `FiscalYearsModule` menimbulkan ketergantungan melingkar. Salin maju
+  (`copy-forward.service.ts`) tetap di `FiscalYearsModule`. Layar web: `FiscalYearsPage.tsx` +
+  `RevisionDialog.tsx`; dialog finalisasi memakai `ConfirmDialog` dan tabel arsip memakai
+  `DataTable` (tidak dibuat berkas terpisah).
+- Kolom baru `fiscal_years.revision_reason` (migrasi 0013) menyimpan alasan revisi berjalan dan
+  disalin ke cuplikan saat difinalkan kembali. Pemicu hanya-tambah `fiscal_year_snapshots` di 0014.
+- Finalisasi menolak (409) bila ada baris warga `menunggu`; baris `dikembalikan` tidak menahan
+  finalisasi (perlu dikonfirmasi, butir n). Arsip ZIP disimpan sebagai berkas jenis `arsip` dengan
+  batas 200 MB; unduhan arsip memakai `FilesService.openSystem` (otorisasi lewat `@Roles` O A S)
+  dan diaudit. `recap_json` berisi tabel rekap 5.A.3/5.A.4/5.A.6 dalam lingkup seluruh kota.
+- Salin maju: kawasan rawan (dengan pemetaan id lewat tabel sementara), warga aktif yang
+  disetujui, petugas, peralatan, logistik; `import_batch_id` dikosongkan, `row_version` = 1, kolom
+  terenkripsi disalin apa adanya. Kejadian, terdampak, petugas kejadian, koreksi tidak disalin.
+  Tanggal acuan umur tahun baru = 31-12 tahun baru; batas umur ikut tahun sumber; `age_group`
+  dihitung ulang kecuali baris dengan koreksi manual.
+- Pembuat cuplikan ditampilkan sebagai peran (bukan surel/nama) agar data pribadi tidak terbuka.
 
 **Checkpoint**: seluruh user story berfungsi (quickstart skenario 14-17)
 
@@ -484,6 +506,11 @@ bergeser); (j) tafsir kolom 23-24 Form 5.A.11 sebagai lokasi pos lapangan; (k) j
 (satu lembar per kejadian).
 
 Tambahan dari US5: (m) isi kolom kondisi Form 5.A.7 (jumlah atau centang).
+
+Tambahan dari US6: (n) apakah baris `dikembalikan` juga harus menahan finalisasi; (o) apakah warga
+nonaktif, kejadian berkepanjangan lintas tahun, atau koreksi yang belum selesai perlu ikut disalin
+maju; (p) masa simpan arsip finalisasi dan siapa yang boleh mengunduhnya (saat ini operator, admin,
+super admin).
 
 ## Notes
 

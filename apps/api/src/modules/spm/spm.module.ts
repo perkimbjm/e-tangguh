@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
+import { FilesModule } from '../files/files.module';
 import { PersonsModule } from '../persons/persons.module';
 import { RegionsModule } from '../regions/regions.module';
+import { FiscalYearCycleController } from './fiscal-years/cycle/fiscal-year-cycle.controller';
+import { FiscalYearCycleService } from './fiscal-years/cycle/fiscal-year-cycle.service';
 import { FiscalYearsModule } from './fiscal-years/fiscal-years.module';
 import { HazardZonesController } from './hazard-zones/hazard-zones.controller';
 import { HazardZonesRepository } from './hazard-zones/hazard-zones.repository';
@@ -47,9 +50,9 @@ import { ResidentsRepository } from './residents/residents.repository';
 import { ResidentsService } from './residents/residents.service';
 import { TemplatesController } from './templates/templates.controller';
 
-/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2); petugas (US3); kejadian (US4); inventaris (US5). */
+/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2); petugas (US3); kejadian (US4); inventaris (US5); siklus tahun anggaran (US6). */
 @Module({
-  imports: [FiscalYearsModule, PersonsModule, RegionsModule],
+  imports: [FiscalYearsModule, FilesModule, PersonsModule, RegionsModule],
   controllers: [
     HazardZonesController,
     TemplatesController,
@@ -66,6 +69,7 @@ import { TemplatesController } from './templates/templates.controller';
     EventOfficersController,
     EquipmentController,
     LogisticsController,
+    FiscalYearCycleController,
   ],
   providers: [
     HazardZonesRepository,
@@ -97,6 +101,7 @@ import { TemplatesController } from './templates/templates.controller';
     EventOfficersService,
     InventoryRepository,
     InventoryService,
+    FiscalYearCycleService,
   ],
   exports: [ResidentsRepository, HazardZonesRepository],
 })

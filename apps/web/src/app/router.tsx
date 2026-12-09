@@ -93,6 +93,13 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: 'spm/tahun-anggaran',
+        element: page(
+          () => named(import('../features/spm/fiscal-years/FiscalYearsPage'), 'FiscalYearsPage'),
+          BPBD,
+        ),
+      },
+      {
         path: 'spm/rekap',
         element: page(() => named(import('../features/spm/recap/RecapPage'), 'RecapPage'), SPM),
       },

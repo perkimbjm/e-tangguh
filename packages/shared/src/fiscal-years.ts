@@ -21,7 +21,10 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-
 export const createFiscalYearSchema = z
   .object({
     year: z.number().int().min(2020).max(2100),
-    /** Salin maju (US6, belum tersedia di fondasi). */
+    /**
+     * Salin maju dari tahun sumber: kawasan rawan, warga aktif yang disetujui, petugas, peralatan,
+     * dan logistik. Kejadian, terdampak, dan koreksi tidak disalin.
+     */
     copyFrom: z.number().int().optional(),
   })
   .strict();
@@ -46,4 +49,30 @@ export interface FiscalYearDto {
   ageReferenceDate: string;
   ageBands: z.infer<typeof ageBandsSchema>;
   finalizedAt: string | null;
+  revisionReason: string | null;
+  copiedFromYear: number | null;
+}
+
+export const revisionSchema = z
+  .object({ reason: z.string().trim().min(10, 'Alasan revisi minimal 10 karakter').max(1000) })
+  .strict();
+export type RevisionInput = z.infer<typeof revisionSchema>;
+
+export interface FiscalYearSnapshotDto {
+  revisionNo: number;
+  reason: string | null;
+  /** Sidik SHA-256 arsip ZIP (heksadesimal). */
+  sha256: string;
+  archiveSize: number;
+  createdAt: string;
+  /** Peran pembuat (bukan identitas, agar data pribadi tidak terbuka). */
+  createdByRole: string | null;
+}
+
+export interface CopyForwardSummary {
+  hazardZones: number;
+  residents: number;
+  officers: number;
+  equipment: number;
+  logistics: number;
 }

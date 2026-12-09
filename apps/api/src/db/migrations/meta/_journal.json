@@ -92,6 +92,20 @@
       "when": 1796838402185,
       "tag": "0012_spm_inventory_year_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796850312815,
+      "tag": "0013_spm_fiscal_year_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796850313636,
+      "tag": "0014_spm_snapshots_immutable",
+      "breakpoints": true
     }
   ]
 }
