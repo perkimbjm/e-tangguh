@@ -45,5 +45,5 @@ otomatis (`etangguh_test`), E2E (`etangguh_e2e`), dan uji beban (`etangguh_load`
   pengguna (UAT) dengan petugas tetap diperlukan sebelum data nyata dimasukkan.
 - E2E dijalankan di Chromium (desktop dan emulasi Pixel 7); peramban lain belum diuji. Pemindaian
   axe (WCAG 2.1 A/AA) lulus pada layar masuk, impor, warga, rekap; layar lain belum dipindai.
-- E2E belum dimasukkan ke CI (butuh API + web berjalan); dijalankan manual sesuai panduan operator.
+- E2E berjalan di CI (job `e2e` di `.github/workflows/ci.yml`, basis data PostGIS baru, kunci acak per jalannya). Disimulasikan lokal dengan basis data kosong: 5 lulus, 1 dilewati. Jalannya pertama di GitHub Actions belum teramati.
 - Uji beban diukur di mesin pengembangan; ulangi di server sasaran sebelum rilis.

@@ -449,7 +449,7 @@ lagi; arsip revisi sebelumnya tetap dapat diunduh.
   (`official_title`, 5.A.9) dan isi ZIP (judul tiap XLSX, tanda tangan PDF).
 - T125: lingkungan E2E disiapkan `pnpm spm:e2e-seed` (basis data harus bernama *test/e2e/load*).
   Lembar kerja dibuat lewat CLI pembangkit karena exceljs tidak dapat dimuat di pemuat ESM
-  Playwright. E2E belum masuk CI.
+  Playwright. E2E masuk CI sebagai job `e2e` (setelah `build-test`).
 - T127: tidak ada berkas > 400 baris (terbesar 302); `max-lines` hanya dikecualikan untuk migrasi.
 - T128: temuan — filter `nik` pada `GET /residents?nik=` membuat NIK tercatat di URL. Diperbaiki:
   `nik` ditolak di query string, pencarian NIK lewat `POST /:fy/residents/search` (kontrak dan
