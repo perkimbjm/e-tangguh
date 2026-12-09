@@ -9,7 +9,8 @@ export interface FormColumn {
 /**
  * Definisi formulir SPM: kepala bertingkat, sel gabung, dan penomoran kolom persis seperti
  * templat resmi BPBD TA 2026 (specs/002-spm-data-dasar/reference/form-headers/).
- * Disimpan juga sebagai data berversi di tabel `form_definitions` (Prinsip VII).
+ * Tata letak (`sheetName`, `headerLastRow`, `cells`, `mergedRanges`, `columns`) bersama `version`
+ * dan `regulationRef` didaftarkan di `registry.ts`; tidak ada tabel basis data (Prinsip VII).
  */
 export interface FormDefinition {
   formCode: string;

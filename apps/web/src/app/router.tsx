@@ -7,6 +7,8 @@ import { AppLayout } from './AppLayout';
 import { RequireRole } from './RequireRole';
 
 const SPM: Role[] = ['pendata_kelurahan', 'operator_bpbd', 'admin_bpbd', 'super_admin'];
+/** Ekspor formulir hanya untuk peran BPBD (pendata kelurahan tidak dapat mengekspor). */
+const SPM_BPBD: Role[] = ['operator_bpbd', 'admin_bpbd', 'super_admin'];
 const BPBD: Role[] = ['operator_bpbd', 'admin_bpbd', 'super_admin'];
 
 /** Layar SPM dimuat terpisah agar bundel awal tetap kecil. */
@@ -107,7 +109,7 @@ export const router = createBrowserRouter([
         path: 'spm/ekspor',
         element: page(
           () => named(import('../features/spm/exports/ExportsPage'), 'ExportsPage'),
-          SPM,
+          SPM_BPBD,
         ),
       },
       {

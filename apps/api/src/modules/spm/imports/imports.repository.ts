@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import { DbService } from '../../../db/db.module';
-import { type ImportBatchRow, type ImportRowRow, importBatches, importRows } from '../../../db/schema';
+import { type ImportBatchRow, type ImportRowRow, fiscalYears, importBatches, importRows } from '../../../db/schema';
 import type { ValidatedRow } from './import-validator';
 
 const CHUNK = 1000;
@@ -43,7 +43,8 @@ export class ImportsRepository {
     return rows.length > 0;
   }
 
-  async insertRawRows(batchId: string, rows: { rowNumber: number; raw: Record<string, unknown> }[]): Promise<void> {
+  /** Menyimpan nilai baris terenkripsi (`payload_enc`); tidak ada nilai sel polos di tabel. */
+  async insertRawRows(batchId: string, rows: { rowNumber: number; payloadEnc: Buffer }[]): Promise<void> {
     for (let i = 0; i < rows.length; i += CHUNK) {
       await this.dbs.db.insert(importRows).values(rows.slice(i, i + CHUNK).map((r) => ({ batchId, ...r })));
     }
@@ -58,7 +59,6 @@ export class ImportsRepository {
     for (let i = 0; i < results.length; i += CHUNK) {
       const payload = results.slice(i, i + CHUNK).map((r) => ({
         row_number: r.rowNumber,
-        normalized: r.normalized,
         errors: r.errors,
         warnings: r.warnings,
         outcome: r.outcome,
@@ -66,30 +66,54 @@ export class ImportsRepository {
       }));
       await this.dbs.db.execute(sql`
         UPDATE import_rows AS r
-        SET normalized = v.normalized, errors = v.errors, warnings = v.warnings,
-            outcome = v.outcome, target_id = v.target_id
+        SET errors = v.errors, warnings = v.warnings, outcome = v.outcome, target_id = v.target_id
         FROM jsonb_to_recordset(${JSON.stringify(payload)}::jsonb)
-          AS v(row_number int, normalized jsonb, errors jsonb, warnings jsonb, outcome import_outcome, target_id uuid)
+          AS v(row_number int, errors jsonb, warnings jsonb, outcome import_outcome, target_id uuid)
         WHERE r.batch_id = ${batchId} AND r.row_number = v.row_number`);
     }
   }
 
-  /** Menghapus NIK/KK mentah (raw, normalized) sebuah berkas. */
+  /** Mengosongkan nilai baris terenkripsi sebuah berkas. */
   async scrubBatch(batchId: string): Promise<void> {
-    await this.dbs.db.update(importRows).set({ raw: null, normalized: null }).where(eq(importRows.batchId, batchId));
+    await this.dbs.db.update(importRows).set({ payloadEnc: null }).where(eq(importRows.batchId, batchId));
   }
 
-  /** Berkas berusia lebih dari `days` hari: data mentah dihapus, yang belum dikonfirmasi dibatalkan. */
-  async scrubOlderThan(days: number): Promise<number> {
+  /**
+   * Impor `divalidasi` berusia lebih dari `days` hari pada tahun yang masih dapat diubah:
+   * dikembalikan agar dibatalkan (tahun final tidak berisi impor terbuka, lihat finalisasi).
+   */
+  staleOpenBatches(days: number): Promise<{ id: string; fileId: string | null }[]> {
     const cutoff = new Date(Date.now() - days * 86400_000);
+    return this.dbs.db
+      .select({ id: importBatches.id, fileId: importBatches.fileId })
+      .from(importBatches)
+      .innerJoin(fiscalYears, eq(fiscalYears.id, importBatches.fiscalYearId))
+      .where(and(eq(importBatches.status, 'divalidasi'), lt(importBatches.createdAt, cutoff), inArray(fiscalYears.status, ['terbuka', 'revisi'])));
+  }
+
+  /** Impor terbuka sebuah tahun (dibatalkan sebelum finalisasi). */
+  openBatchesOfYear(fiscalYearId: string): Promise<{ id: string; fileId: string | null }[]> {
+    return this.dbs.db
+      .select({ id: importBatches.id, fileId: importBatches.fileId })
+      .from(importBatches)
+      .where(and(eq(importBatches.fiscalYearId, fiscalYearId), eq(importBatches.status, 'divalidasi')));
+  }
+
+  /** Jaring pengaman: baris dengan payload pada berkas yang sudah tidak terbuka. */
+  async scrubClosed(): Promise<number> {
     const res = await this.dbs.db.execute(sql`
-      UPDATE import_rows SET raw = NULL, normalized = NULL
-      WHERE (raw IS NOT NULL OR normalized IS NOT NULL)
-        AND batch_id IN (SELECT id FROM import_batches WHERE created_at < ${cutoff})`);
-    await this.dbs.db
-      .update(importBatches)
-      .set({ status: 'dibatalkan' })
-      .where(and(eq(importBatches.status, 'divalidasi'), lt(importBatches.createdAt, cutoff)));
+      UPDATE import_rows SET payload_enc = NULL
+      WHERE payload_enc IS NOT NULL
+        AND batch_id IN (SELECT id FROM import_batches WHERE status <> 'divalidasi')`);
     return res.rowCount ?? 0;
+  }
+
+  /** Berkas unggahan yang masih tersimpan pada impor yang sudah ditutup (jaring pengaman). */
+  closedWithFile(): Promise<{ id: string; fileId: string | null }[]> {
+    return this.dbs.db
+      .select({ id: importBatches.id, fileId: importBatches.fileId })
+      .from(importBatches)
+      .innerJoin(fiscalYears, eq(fiscalYears.id, importBatches.fiscalYearId))
+      .where(and(isNotNull(importBatches.fileId), sql`${importBatches.status} <> 'divalidasi'`, inArray(fiscalYears.status, ['terbuka', 'revisi'])));
   }
 }

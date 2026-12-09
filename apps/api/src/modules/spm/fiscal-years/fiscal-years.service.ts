@@ -27,6 +27,8 @@ export function toFiscalYearDto(
     finalizedAt: r.finalizedAt ? r.finalizedAt.toISOString() : null,
     revisionReason: r.revisionReason,
     copiedFromYear: r.copiedFromId ? yearOf(r.copiedFromId) : null,
+    formSetVersion: r.formSetVersion,
+    anonymizedAt: r.anonymizedAt ? r.anonymizedAt.toISOString() : null,
   };
 }
 

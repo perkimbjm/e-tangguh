@@ -25,6 +25,7 @@ export class ResidentImportWriter {
         const n = r.normalized as HazardImportRow;
         await this.residents.updateVersionless(r.targetId!, {
           hazardMask: n.hazardMask,
+          hazardSource: 'impor',
           importBatchId: batch.id,
           ...initialApproval(user),
           approvalNote: null,
@@ -56,7 +57,7 @@ export class ResidentImportWriter {
         await this.residents.updateVersionless(r.targetId!, {
           ...common,
           familyId: family?.id ?? null,
-          ...(zoneChanged ? { hazardMask: n.zoneMask } : {}),
+          ...(zoneChanged ? { hazardMask: n.zoneMask, hazardSource: 'kawasan' as const } : {}),
         });
         continue;
       }

@@ -51,6 +51,9 @@ export interface FiscalYearDto {
   finalizedAt: string | null;
   revisionReason: string | null;
   copiedFromYear: number | null;
+  /** Versi himpunan definisi formulir (registri) yang dipakai tahun ini. */
+  formSetVersion: string;
+  anonymizedAt: string | null;
 }
 
 export const revisionSchema = z

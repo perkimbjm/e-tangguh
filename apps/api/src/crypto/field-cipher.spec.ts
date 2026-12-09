@@ -73,4 +73,15 @@ describe('FieldCipher', () => {
     expect(c.decryptNullable(undefined)).toBeNull();
     expect(c.decryptNullable(c.encryptNullable('a'))).toBe('a');
   });
+
+  it('mengenkripsi data biner (isi berkas) bolak-balik dan menolak isi yang diubah', () => {
+    const c = new FieldCipher(1, { 1: k1 });
+    const data = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 1, 2, 255]);
+    const enc = c.encryptBytes(data);
+    expect(enc.subarray(0, 1)[0]).toBe(1);
+    expect(enc.includes(data)).toBe(false);
+    expect(c.decryptBytes(enc).equals(data)).toBe(true);
+    enc.writeUInt8(enc.readUInt8(enc.length - 1) ^ 1, enc.length - 1);
+    expect(() => c.decryptBytes(enc)).toThrow();
+  });
 });

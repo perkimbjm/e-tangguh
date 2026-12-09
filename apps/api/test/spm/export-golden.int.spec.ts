@@ -250,7 +250,7 @@ describe('ekspor berkas emas (US2)', () => {
     expect(rows.map((r) => r.action)).toEqual(['form.export', 'form.export_all']);
   }, 60_000);
 
-  it('pendata hanya boleh 5.A.1/5.A.2; formulir tak dikenal 404', async () => {
+  it('pendata kelurahan tidak dapat mengekspor formulir apa pun (403); formulir tak dikenal 404', async () => {
     const pendata = await loginAs(
       app,
       pool,
@@ -259,7 +259,8 @@ describe('ekspor berkas emas (US2)', () => {
     );
     expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/forms/5.A.4/export`)).status).toBe(403);
     expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/forms/export-all`)).status).toBe(403);
-    expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/forms/5.A.1/export`)).status).toBe(200);
+    expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/forms/5.A.1/export`)).status).toBe(403);
+    expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/forms/5.A.2/export`)).status).toBe(403);
     expect((await op.agent.get(`/api/v1/spm/${YEAR}/forms/5.A.13/export`)).status).toBe(404);
   });
 });

@@ -18,6 +18,7 @@ export const ageGroupEnum = pgEnum('age_group', ['balita', 'anak', 'dewasa', 'la
 export const inactiveReasonEnum = pgEnum('inactive_reason', ['meninggal', 'pindah', 'lainnya']);
 export const approvalStatusEnum = pgEnum('approval_status', ['menunggu', 'disetujui', 'dikembalikan']);
 export const importStatusEnum = pgEnum('import_status', ['divalidasi', 'dikonfirmasi', 'dibatalkan']);
+export const hazardSourceEnum = pgEnum('hazard_source', ['kawasan', 'koreksi', 'impor']);
 export const importOutcomeEnum = pgEnum('import_outcome', ['baru', 'berubah', 'sama', 'ditolak']);
 export const correctionStatusEnum = pgEnum('correction_status', ['diajukan', 'diterima', 'ditolak']);
 export const officerPositionEnum = pgEnum('officer_position', [

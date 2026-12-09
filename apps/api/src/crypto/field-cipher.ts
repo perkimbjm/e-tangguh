@@ -39,14 +39,23 @@ export class FieldCipher {
   }
 
   encrypt(plaintext: string): Buffer {
-    const key = this.keys.get(this.activeVersion)!;
-    const iv = randomBytes(IV_LEN);
-    const cipher = createCipheriv('aes-256-gcm', key, iv);
-    const ct = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-    return Buffer.concat([Buffer.from([this.activeVersion]), iv, cipher.getAuthTag(), ct]);
+    return this.encryptBytes(Buffer.from(plaintext, 'utf8'));
   }
 
   decrypt(payload: Buffer): string {
+    return this.decryptBytes(payload).toString('utf8');
+  }
+
+  /** Enkripsi data biner (mis. isi berkas) dengan format yang sama seperti kolom. */
+  encryptBytes(data: Buffer): Buffer {
+    const key = this.keys.get(this.activeVersion)!;
+    const iv = randomBytes(IV_LEN);
+    const cipher = createCipheriv('aes-256-gcm', key, iv);
+    const ct = Buffer.concat([cipher.update(data), cipher.final()]);
+    return Buffer.concat([Buffer.from([this.activeVersion]), iv, cipher.getAuthTag(), ct]);
+  }
+
+  decryptBytes(payload: Buffer): Buffer {
     if (payload.length < 1 + IV_LEN + TAG_LEN) throw new Error('Data terenkripsi rusak');
     const version = payload[0]!;
     const key = this.keys.get(version);
@@ -56,7 +65,7 @@ export class FieldCipher {
     const ct = payload.subarray(1 + IV_LEN + TAG_LEN);
     const decipher = createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
+    return Buffer.concat([decipher.update(ct), decipher.final()]);
   }
 
   encryptNullable(v: string | null | undefined): Buffer | null {

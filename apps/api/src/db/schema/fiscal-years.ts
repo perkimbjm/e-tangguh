@@ -1,4 +1,4 @@
-import { type AgeBands, DEFAULT_AGE_BANDS } from '@etangguh/shared';
+import { type AgeBands, DEFAULT_AGE_BANDS, FORM_SET_VERSION } from '@etangguh/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -29,6 +29,10 @@ export const fiscalYears = pgTable(
     finalizedBy: uuid('finalized_by').references(() => users.id),
     /** Alasan revisi yang sedang berjalan; disalin ke cuplikan saat difinalkan kembali. */
     revisionReason: text('revision_reason'),
+    /** Versi himpunan definisi formulir (registri) yang dipakai; dikunci saat final. */
+    formSetVersion: text('form_set_version').notNull().default(FORM_SET_VERSION),
+    /** Diisi saat data perorangan tahun ini dianonimkan (masa simpan). */
+    anonymizedAt: timestamp('anonymized_at', { withTimezone: true }),
   },
   (t) => [
     check('fiscal_years_year_range', sql`${t.year} BETWEEN 2020 AND 2100`),

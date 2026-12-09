@@ -61,6 +61,7 @@ export class ImportsController {
   }
 
   @Get(':id/errors.xlsx')
+  @Audit('import.errors_download', 'import_batch')
   async errors(
     @CurrentUser() user: SessionUser,
     @Param('fy', ParseIntPipe) fy: number,

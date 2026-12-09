@@ -10,11 +10,14 @@ import { Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { ApiException, Errors } from '../../../common/errors/api-exception';
+import { FieldCipher } from '../../../crypto/field-cipher';
 import { DbService } from '../../../db/db.module';
 import { type FiscalYearRow, type ImportBatchRow, users } from '../../../db/schema';
+import { FilesService } from '../../files/files.service';
 import { RegionsRepository } from '../../regions/regions.repository';
 import { FiscalYearsService } from '../fiscal-years/fiscal-years.service';
 import { OfficerImport } from '../officers/officer-import';
+import { ImportCleanup } from './import-cleanup';
 import { ImportValidator, type ValidatedRow } from './import-validator';
 import { ImportsRepository } from './imports.repository';
 import { ResidentImportWriter } from './resident-import.writer';
@@ -48,6 +51,9 @@ export class ImportsService {
     private readonly writer: ResidentImportWriter,
     private readonly regions: RegionsRepository,
     private readonly officers: OfficerImport,
+    private readonly files: FilesService,
+    private readonly cleanup: ImportCleanup,
+    private readonly cipher: FieldCipher,
   ) {}
 
   /** Validasi sesuai formulir: 5.A.5 → petugas, lainnya → warga. */
@@ -73,16 +79,22 @@ export class ImportsService {
     }
     if (sheet.rows.length === 0) throw Errors.validation({ file: 'Tidak ada baris data di bawah kepala formulir' });
 
+    // Berkas unggahan disimpan terenkripsi sampai konfirmasi/batal (lalu dihapus).
+    const file = await this.files.store(user, 'impor', buffer, { encrypt: true });
     const batch = await this.repo.createBatch({
       fiscalYearId: fy.id,
       formCode,
       kelurahanId: user.role === 'pendata_kelurahan' ? user.kelurahanId : null,
+      fileId: file.id,
       fileSha256: sha,
       uploadedBy: user.id,
       createdBy: user.id,
       warnings,
     });
-    await this.repo.insertRawRows(batch.id, sheet.rows.map((r) => ({ rowNumber: r.rowNumber, raw: r.raw })));
+    await this.repo.insertRawRows(
+      batch.id,
+      sheet.rows.map((r) => ({ rowNumber: r.rowNumber, payloadEnc: this.cipher.encrypt(JSON.stringify(r.raw)) })),
+    );
     const updated = await this.revalidate(fy, batch, sheet.rows);
     return this.preview(updated);
   }
@@ -116,7 +128,7 @@ export class ImportsService {
     return this.preview(await this.revalidate(fy, saved));
   }
 
-  /** Konfirmasi dalam satu transaksi: validasi ulang, tulis baris sah, hapus data mentah. */
+  /** Konfirmasi dalam satu transaksi: validasi ulang, tulis baris sah, hapus berkas dan nilai baris. */
   async confirm(user: SessionUser, year: number, id: string): Promise<ImportPreview> {
     const fy = await this.years.assertWritable(year);
     await this.load(user, fy.id, id);
@@ -132,23 +144,26 @@ export class ImportsService {
       if (formCode === '5.A.5') await this.officers.write(uploader, fy, batch, results);
       else await this.writer.write(uploader, fy, batch, results);
       await this.repo.saveResults(batch.id, results);
-      const done = await this.repo.updateBatch(batch.id, { ...counts(results), status: 'dikonfirmasi', confirmedAt: new Date() });
-      await this.repo.scrubBatch(batch.id);
-      return this.preview(done);
+      await this.repo.updateBatch(batch.id, { ...counts(results), status: 'dikonfirmasi', confirmedAt: new Date() });
+      await this.cleanup.release(batch);
+      return this.preview((await this.repo.lockBatch(batch.id))!);
     });
   }
 
   async cancel(user: SessionUser, year: number, id: string): Promise<ImportPreview> {
     const fy = await this.years.assertWritable(year);
-    const batch = this.assertOpen(await this.load(user, fy.id, id));
-    const done = await this.repo.updateBatch(batch.id, { status: 'dibatalkan' });
-    await this.repo.scrubBatch(batch.id);
-    return this.preview(done);
+    return this.dbs.transaction(async () => {
+      await this.load(user, fy.id, id);
+      const batch = this.assertOpen((await this.repo.lockBatch(id))!);
+      await this.cleanup.cancelAll([batch]);
+      return this.preview((await this.repo.lockBatch(batch.id))!);
+    });
   }
 
+  /** Daftar galat (tanpa nilai sel) hanya selama impor masih terbuka; dibuat saat diminta. */
   async rejectedRows(user: SessionUser, year: number, id: string) {
     const fy = await this.years.get(year);
-    const batch = await this.load(user, fy.id, id);
+    const batch = this.assertOpen(await this.load(user, fy.id, id));
     const rows = await this.repo.listRows(batch.id);
     return rows.filter((r) => r.errors.length > 0).map((r) => ({ rowNumber: r.rowNumber, errors: r.errors }));
   }
@@ -165,13 +180,13 @@ export class ImportsService {
 
   private async rawRows(batchId: string): Promise<SheetRow[]> {
     const rows = await this.repo.listRows(batchId);
-    if (rows.some((r) => r.raw === null)) {
-      throw Errors.conflict('Data mentah berkas sudah dihapus (lebih dari 7 hari); unggah ulang berkas');
+    if (rows.some((r) => r.payloadEnc === null)) {
+      throw Errors.conflict('Data berkas sudah dihapus; unggah ulang berkas');
     }
-    return rows.map((r) => ({
-      rowNumber: r.rowNumber,
-      raw: Object.fromEntries(Object.entries(r.raw!).map(([k, v]) => [Number(k), v])) as RawRow,
-    }));
+    return rows.map((r) => {
+      const raw = JSON.parse(this.cipher.decrypt(r.payloadEnc!)) as Record<string, unknown>;
+      return { rowNumber: r.rowNumber, raw: Object.fromEntries(Object.entries(raw).map(([k, v]) => [Number(k), v])) as RawRow };
+    });
   }
 
   private async revalidate(fy: FiscalYearRow, batch: ImportBatchRow, rows?: SheetRow[]): Promise<ImportBatchRow> {

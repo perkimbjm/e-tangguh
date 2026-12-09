@@ -53,7 +53,7 @@ POST spm/:fy/corrections/:id/resolve OAS ya
 GET spm/templates/:formCode KOAS -
 POST spm/:fy/imports KOAS ya
 GET spm/:fy/imports/:id KOAS -
-GET spm/:fy/imports/:id/errors.xlsx KOAS -
+GET spm/:fy/imports/:id/errors.xlsx KOAS ya
 POST spm/:fy/imports/:id/region-mapping KOAS -
 POST spm/:fy/imports/:id/confirm KOAS ya
 POST spm/:fy/imports/:id/cancel KOAS ya
@@ -82,7 +82,7 @@ PATCH spm/:fy/logistics/:id OAS ya
 DELETE spm/:fy/logistics/:id OAS ya
 GET spm/:fy/recap/:formCode KOAS -
 GET spm/:fy/recap/:formCode/cells/:cellKey/rows KOAS ya
-GET spm/:fy/forms/:formCode/export KOAS ya
+GET spm/:fy/forms/:formCode/export OAS ya
 GET spm/:fy/forms/export-all OAS ya
 `
   .trim()

@@ -13,9 +13,13 @@ import { form5A12 } from './form-5a12';
 import type { FormDefinition } from './types';
 
 export * from './types';
+export * from './registry';
 export { form5A1, form5A2, form5A3, form5A4, form5A5, form5A6, form5A7, form5A8, form5A9, form5A10, form5A11, form5A12 };
 
-/** Definisi templat per kode formulir (5.A.3 dengan tiga kelompok variasi seperti rujukan). */
+/**
+ * Definisi terbaru per kode formulir (5.A.3 dengan tiga kelompok variasi seperti rujukan).
+ * Harus sama dengan versi terbaru di registri (diuji di registry.spec.ts).
+ */
 export const FORM_DEFINITIONS: Record<string, FormDefinition> = {
   [form5A1.formCode]: form5A1,
   [form5A2.formCode]: form5A2,

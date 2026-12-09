@@ -31,7 +31,6 @@ import { writeXlsx } from './xlsx-writer';
 
 export type ExportFormat = 'xlsx' | 'pdf';
 const DEFAULT_REGION = { provinsi: 'KALIMANTAN SELATAN', kabupatenKota: 'KOTA BANJARMASIN' };
-const DETAIL_FORMS: readonly string[] = ['5.A.1', '5.A.2'];
 
 export interface ExportFile {
   filename: string;
@@ -84,11 +83,6 @@ export class ExportsService {
   private assertAllowed(user: SessionUser, formCode: string) {
     if (!(EXPORT_FORMS as readonly string[]).includes(formCode))
       throw Errors.notFound(`Ekspor Form ${formCode} belum tersedia`);
-    if (user.role === 'pendata_kelurahan' && !DETAIL_FORMS.includes(formCode)) {
-      throw Errors.forbidden(
-        'Pendata kelurahan hanya dapat mengekspor Form 5.A.1 dan 5.A.2 kelurahannya',
-      );
-    }
   }
 
   async sheet(

@@ -78,18 +78,26 @@ describe('impor Form 5.A.1 (US1)', () => {
       [YEAR, kel.id],
     );
     expect(c[0].n).toBe(950);
-    // Data mentah (NIK/KK) dihapus setelah konfirmasi.
+    // Nilai baris terenkripsi dikosongkan dan berkas unggahan dihapus setelah konfirmasi.
     const { rows: raw } = await pool.query(
-      `SELECT count(*)::int n FROM import_rows WHERE batch_id = $1 AND raw IS NOT NULL`,
+      `SELECT count(*)::int n FROM import_rows WHERE batch_id = $1 AND payload_enc IS NOT NULL`,
       [res.body.id],
     );
     expect(raw[0].n).toBe(0);
+    const { rows: b } = await pool.query(
+      `SELECT file_id, file_sha256 IS NOT NULL has_sha FROM import_batches WHERE id = $1`,
+      [res.body.id],
+    );
+    expect(b[0]).toEqual({ file_id: null, has_sha: true });
+    // Daftar galat hanya tersedia sebelum konfirmasi.
+    const late = await op.agent.get(`/api/v1/spm/${YEAR}/imports/${res.body.id}/errors.xlsx`);
+    expect(late.status).toBe(409);
     const { rows: audit } = await pool.query(
       `SELECT action, detail::text d FROM audit_log WHERE id > $1`,
       [before],
     );
     expect(audit.map((a) => a.action)).toEqual(
-      expect.arrayContaining(['import.upload', 'import.confirm']),
+      expect.arrayContaining(['import.upload', 'import.errors_download', 'import.confirm']),
     );
     expect(audit.map((a) => a.d).join(' ')).not.toMatch(/99\d{13}/);
 

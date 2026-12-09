@@ -110,6 +110,7 @@ export class ResidentsService {
       ageGroup: computeAgeGroup(fy, person.birthDate ?? input.birthDate, input.ageGroupOverride?.group),
       ageGroupOverrideReason: input.ageGroupOverride?.reason ?? null,
       hazardMask: input.hazards ? toMask(input.hazards) : zone.hazardMask,
+      hazardSource: input.hazards ? 'koreksi' : 'kawasan',
       source: input.source,
       sourceDate: input.sourceDate,
       createdBy: user.id,
@@ -132,8 +133,13 @@ export class ResidentsService {
 
     const values: Partial<ResidentRecordRow> = { kelurahanId: kel, rw, rt };
     if (zone) values.hazardZoneId = zone.id;
-    if (input.hazards) values.hazardMask = toMask(input.hazards);
-    else if (zone) values.hazardMask = zone.hazardMask;
+    if (input.hazards) {
+      values.hazardMask = toMask(input.hazards);
+      values.hazardSource = 'koreksi';
+    } else if (zone) {
+      values.hazardMask = zone.hazardMask;
+      values.hazardSource = 'kawasan';
+    }
     if (input.address !== undefined) values.addressEnc = this.cipher.encrypt(input.address);
     if (input.isPoor !== undefined) values.isPoor = input.isPoor;
     if (input.hasSpecialNeeds !== undefined) {

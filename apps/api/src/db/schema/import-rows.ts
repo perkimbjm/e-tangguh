@@ -1,11 +1,13 @@
 import type { RowError } from '@etangguh/shared';
 import { index, integer, jsonb, pgTable, uuid } from 'drizzle-orm/pg-core';
+import { bytea } from './_types';
 import { importOutcomeEnum } from './enums';
 import { importBatches } from './import-batches';
 
 /**
- * Baris unggahan. `raw` dan `normalized` dapat memuat NIK/KK: dibersihkan saat konfirmasi,
- * pembatalan, atau paling lambat 7 hari (import-cleanup).
+ * Baris unggahan. Nilai sel hanya di `payload_enc` (terenkripsi FieldCipher) dan dikosongkan saat
+ * konfirmasi/batal; berkas yang tidak ditindaklanjuti dibatalkan otomatis setelah 7 hari.
+ * `errors` hanya memuat `{column, code, message}` tanpa nilai sel.
  */
 export const importRows = pgTable(
   'import_rows',
@@ -15,8 +17,7 @@ export const importRows = pgTable(
       .notNull()
       .references(() => importBatches.id, { onDelete: 'cascade' }),
     rowNumber: integer('row_number').notNull(),
-    raw: jsonb('raw').$type<Record<string, unknown> | null>(),
-    normalized: jsonb('normalized').$type<Record<string, unknown> | null>(),
+    payloadEnc: bytea('payload_enc'),
     errors: jsonb('errors').$type<RowError[]>().notNull().default([]),
     warnings: jsonb('warnings').$type<string[]>().notNull().default([]),
     outcome: importOutcomeEnum('outcome'),

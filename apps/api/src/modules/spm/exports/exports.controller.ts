@@ -40,7 +40,8 @@ export class ExportsController {
   }
 
   @Get(':formCode/export')
-  @Roles('pendata_kelurahan', 'operator_bpbd', 'admin_bpbd', 'super_admin')
+  // Ekspor hanya peran BPBD (R14); pendata kelurahan ditolak 403.
+  @Roles('operator_bpbd', 'admin_bpbd', 'super_admin')
   @Audit('form.export', 'form_export')
   async exportForm(
     @CurrentUser() user: SessionUser,

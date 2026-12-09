@@ -13,6 +13,11 @@ export const multiPolygon4326 = customType<{ data: string }>({
   dataType: () => 'geometry(MultiPolygon,4326)',
 });
 
+/** Titik geography(Point,4326) (dibaca/ditulis sebagai WKT/EWKB lewat SQL mentah). */
+export const geographyPoint4326 = customType<{ data: string }>({
+  dataType: () => 'geography(Point,4326)',
+});
+
 /** Kolom standar: id, created_at, updated_at, created_by. */
 export const baseColumns = () => ({
   id: uuid('id').primaryKey().defaultRandom(),

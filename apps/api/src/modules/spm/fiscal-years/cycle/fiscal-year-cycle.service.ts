@@ -1,5 +1,6 @@
 import {
   type FiscalYearDto,
+  FORM_SET_VERSION,
   type FiscalYearSnapshotDto,
   RECAP_FORMS,
   type SessionUser,
@@ -12,6 +13,8 @@ import { Errors } from '../../../../common/errors/api-exception';
 import { DbService } from '../../../../db/db.module';
 import { fiscalYearSnapshots, files, residentRecords, users } from '../../../../db/schema';
 import { FilesService } from '../../../files/files.service';
+import { ImportCleanup } from '../../imports/import-cleanup';
+import { ImportsRepository } from '../../imports/imports.repository';
 import { ExportsService } from '../../exports/exports.service';
 import { RecapService } from '../../recap/recap.service';
 import { FiscalYearsService } from '../fiscal-years.service';
@@ -31,6 +34,8 @@ export class FiscalYearCycleService {
     private readonly exportsSvc: ExportsService,
     private readonly recap: RecapService,
     private readonly filesSvc: FilesService,
+    private readonly importsRepo: ImportsRepository,
+    private readonly importCleanup: ImportCleanup,
   ) {}
 
   async finalize(actor: SessionUser, year: number): Promise<FiscalYearDto & { sha256: string }> {
@@ -50,12 +55,16 @@ export class FiscalYearCycleService {
           `Tidak dapat difinalkan: ${pending!.n} baris warga masih menunggu persetujuan`,
         );
       }
+      // Impor yang belum dikonfirmasi dibatalkan: berkas dan nilai barisnya dihapus sebelum dikunci.
+      await this.importCleanup.cancelAll(await this.importsRepo.openBatchesOfYear(fy.id));
       const zip = await this.exportsSvc.exportAll(actor, year);
       const recapJson: Record<string, unknown> = {};
       for (const code of RECAP_FORMS) recapJson[code] = await this.recap.table(actor, year, code);
       const sha256 = createHash('sha256').update(zip.body).digest();
+      // Arsip disimpan terenkripsi (files.is_encrypted); sidik SHA-256 dihitung dari isi asli.
       const file = await this.filesSvc.store(actor, 'arsip', zip.body, {
         maxBytes: ARCHIVE_MAX_BYTES,
+        encrypt: true,
       });
       await this.dbs.db.insert(fiscalYearSnapshots).values({
         fiscalYearId: fy.id,
@@ -68,6 +77,7 @@ export class FiscalYearCycleService {
       });
       const dto = await this.years.setCycleState(fy.id, {
         status: 'final',
+        formSetVersion: FORM_SET_VERSION,
         finalizedAt: new Date(),
         finalizedBy: actor.id,
       });

@@ -31,9 +31,12 @@ Menu **Impor**.
    lama, agar kolom sesuai.
 2. Format kolom NIK/KK sebagai **teks** (digit depan tidak hilang). Tulis RT dan RW di kolom alamat,
    mis. `RT 003 RW 002`.
-3. **Unggah dan validasi** (maks. 10 MB). Berkas tidak disimpan setelah divalidasi.
+3. **Unggah dan validasi** (maks. 10 MB). Berkas disimpan terenkripsi hanya sampai impor
+   dikonfirmasi atau dibatalkan, lalu dihapus; impor yang dibiarkan lebih dari 7 hari dibatalkan
+   otomatis.
 4. Baca **pratinjau**: jumlah baru/berubah/ditolak. Unduh **daftar baris ditolak** untuk melihat
-   baris, kolom, dan kode galat; perbaiki di berkas asal lalu unggah ulang.
+   baris, kolom, dan kode galat; perbaiki di berkas asal lalu unggah ulang. Daftar galat hanya
+   dapat diunduh selama impor belum dikonfirmasi/dibatalkan.
 5. Bila ada ejaan kelurahan yang tidak dikenali, pilih **padanannya** terlebih dahulu.
 6. **Konfirmasi impor**. Unggah ulang berkas yang sama tidak menggandakan data (0 baru, 0 berubah).
 
@@ -42,10 +45,11 @@ Menu **Impor**.
 - Menu **Kelengkapan**: jumlah warga, yang menunggu, belum lengkap, dan tanpa NIK.
 - Data yang **dikembalikan** operator memuat catatan alasan; perbaiki lalu simpan ulang.
 
-## 5. Rekap dan ekspor
+## 5. Rekap
 
 - **Rekap** hanya menghitung data **disetujui** dan **aktif** di kelurahan Anda.
-- **Ekspor** untuk pendata terbatas pada Form 5.A.1 dan 5.A.2 kelurahan Anda.
+- Pendata kelurahan **tidak dapat mengekspor** formulir. Ekspor Form 5.A.1-5.A.12 dilakukan
+  operator/admin BPBD.
 
 ## 6. Warga pindah/meninggal
 

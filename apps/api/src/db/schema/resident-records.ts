@@ -12,8 +12,8 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { baseColumns, bytea } from './_types';
-import { ageGroupEnum, approvalStatusEnum, inactiveReasonEnum } from './enums';
+import { baseColumns, bytea, geographyPoint4326 } from './_types';
+import { ageGroupEnum, approvalStatusEnum, hazardSourceEnum, inactiveReasonEnum } from './enums';
 import { families } from './families';
 import { fiscalYears } from './fiscal-years';
 import { hazardZones } from './hazard-zones';
@@ -44,12 +44,16 @@ export const residentRecords = pgTable(
       .notNull()
       .references(() => hazardZones.id),
     addressEnc: bytea('address_enc').notNull(),
+    /** Titik koordinat rumah opsional; hanya dibaca/diubah operator/admin BPBD. */
+    homeLocation: geographyPoint4326('home_location'),
     isPoor: boolean('is_poor').notNull(),
     hasSpecialNeeds: boolean('has_special_needs').notNull(),
     specialNeedsEnc: bytea('special_needs_enc'),
     ageGroup: ageGroupEnum('age_group').notNull(),
     ageGroupOverrideReason: text('age_group_override_reason'),
     hazardMask: smallint('hazard_mask').notNull(),
+    /** Asal nilai hazard_mask: kawasan rawan, koreksi petugas, atau impor Form 5.A.2. */
+    hazardSource: hazardSourceEnum('hazard_source').notNull().default('kawasan'),
     isActive: boolean('is_active').notNull().default(true),
     inactiveReason: inactiveReasonEnum('inactive_reason'),
     inactiveDate: date('inactive_date'),
@@ -68,6 +72,7 @@ export const residentRecords = pgTable(
     index('resident_records_mask_idx').on(t.fiscalYearId, t.hazardMask),
     index('resident_records_family_idx').on(t.familyId),
     index('resident_records_batch_idx').on(t.importBatchId),
+    index('resident_records_home_gist').using('gist', t.homeLocation),
     check('resident_records_special_needs', sql`NOT ${t.hasSpecialNeeds} OR ${t.specialNeedsEnc} IS NOT NULL`),
     check('resident_records_mask_range', sql`${t.hazardMask} BETWEEN 1 AND 1023`),
     check(
