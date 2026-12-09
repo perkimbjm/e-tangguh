@@ -9,7 +9,7 @@ import { Audit } from '../../audit/audit.decorator';
 import { type ExportFile, ExportsService } from './exports.service';
 
 const query = z
-  .object({ format: z.enum(['xlsx', 'pdf']).default('xlsx'), kelurahan: z.string().uuid().optional() })
+  .object({ format: z.enum(['xlsx', 'pdf']).default('xlsx'), kelurahan: z.string().uuid().optional(), event: z.string().uuid().optional() })
   .strict();
 
 function send(res: Response, f: ExportFile): StreamableFile {
@@ -38,6 +38,6 @@ export class ExportsController {
     @Query(new ZodValidationPipe(query)) q: z.infer<typeof query>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return send(res, await this.exports.exportForm(user, fy, formCode, q.format, q.kelurahan));
+    return send(res, await this.exports.exportForm(user, fy, formCode, q.format, { kelurahanId: q.kelurahan, eventId: q.event }));
   }
 }

@@ -30,3 +30,4 @@ export const officerPositionEnum = pgEnum('officer_position', [
 ]);
 export const employmentStatusEnum = pgEnum('employment_status', ['pns', 'tni', 'polri', 'satlinmas', 'kontrak', 'non_aparatur']);
 export const postTypeEnum = pgEnum('post_type', ['posko', 'pos_lapangan']);
+export const affectedStatusEnum = pgEnum('affected_status', ['meninggal', 'hilang', 'medis_darurat', 'medis_lanjut', 'selamat']);

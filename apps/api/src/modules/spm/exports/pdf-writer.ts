@@ -83,7 +83,7 @@ export function pdfDefinition(sheets: ExportSheet[], meta: ReportMeta): TDocumen
     const header = headerBody(sheet);
     const body = sheet.rows.map((r) => Array.from({ length: ncol }, (_, c) => ({ text: pdfText(r[c] ?? null) })));
     content.push(
-      { text: titleText(sheet.form), bold: true, fontSize: 10, margin: [0, 0, 0, 4], ...(i > 0 ? { pageBreak: 'before' as const } : {}) },
+      { text: titleText(sheet.form, sheet.titleSuffix), bold: true, fontSize: 10, margin: [0, 0, 0, 4], ...(i > 0 ? { pageBreak: 'before' as const } : {}) },
       ...metaLines(meta).map((t) => ({ text: t, fontSize: 8 })),
       {
         margin: [0, 6, 0, 0],

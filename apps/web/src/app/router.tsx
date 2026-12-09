@@ -45,6 +45,8 @@ export const router = createBrowserRouter([
         element: page(() => named(import('../features/spm/residents/CompletenessPage'), 'CompletenessPage'), SPM),
       },
       { path: 'spm/petugas', element: page(() => named(import('../features/spm/officers/OfficersPage'), 'OfficersPage'), BPBD) },
+      { path: 'spm/kejadian', element: page(() => named(import('../features/spm/events/EventsPage'), 'EventsPage'), BPBD) },
+      { path: 'spm/kejadian/:id', element: page(() => named(import('../features/spm/events/EventDetailPage'), 'EventDetailPage'), BPBD) },
       { path: 'spm/rekap', element: page(() => named(import('../features/spm/recap/RecapPage'), 'RecapPage'), SPM) },
       { path: 'spm/ekspor', element: page(() => named(import('../features/spm/exports/ExportsPage'), 'ExportsPage'), SPM) },
       {

@@ -64,6 +64,20 @@
       "when": 1796836805788,
       "tag": "0008_spm_officers_year_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796837663182,
+      "tag": "0009_spm_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796837664090,
+      "tag": "0010_spm_events_guards",
+      "breakpoints": true
     }
   ]
 }

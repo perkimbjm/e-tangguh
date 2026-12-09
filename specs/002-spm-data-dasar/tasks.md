@@ -307,22 +307,40 @@ aktif; Form 5.A.9-5.A.12 dapat diekspor.
 
 ### Tests for User Story 4
 
-- [ ] T099 [P] [US4] Uji integrasi kejadian di `apps/api/test/spm/events.int.spec.ts`: kategori status darurat (tanpa penetapan, 10 jam, 30 jam setelah laporan); perubahan status korban menambah riwayat; korban baru tanpa catatan membuat `persons`
+- [X] T099 [P] [US4] Uji integrasi kejadian di `apps/api/test/spm/events.int.spec.ts`: kategori status darurat (tanpa penetapan, 10 jam, 30 jam setelah laporan); perubahan status korban menambah riwayat; korban baru tanpa catatan membuat `persons`
 
 ### Implementation for User Story 4
 
-- [ ] T100 [P] [US4] Buat skema `disaster_events` di `apps/api/src/db/schema/disaster-events.ts`: `occurred_at`, `reported_at` (≥ `occurred_at`), `location_text`, `kelurahan_id nullable`, `location geography(Point,4326) nullable`, `emergency_declared_at nullable` (null = tidak dikeluarkan), `emergency_doc_file_id`
-- [ ] T101 [P] [US4] Buat skema `affected_persons` dan `affected_status_history` di `apps/api/src/db/schema/affected-persons.ts` dan `affected-status-history.ts`: unik `(event_id, person_id)`; `status` enum `meninggal | hilang | medis_darurat | medis_lanjut | selamat`; `is_displaced`; riwayat hanya-tambah
-- [ ] T102 [P] [US4] Buat skema `event_officers` di `apps/api/src/db/schema/event-officers.ts`: unik `(event_id, officer_record_id)`; penanda penugasan; `post_type`; `post_kecamatan_id`; `post_kelurahan_id`
-- [ ] T103 [US4] Buat migrasi untuk T100-T102 dengan pemicu kunci tahun di `apps/api/src/db/migrations/`
-- [ ] T104 [P] [US4] Implementasikan turunan status darurat di `packages/shared/src/spm/emergency-status.ts` (`tidak_dikeluarkan | kurang_24_jam | lebih_24_jam` dari `reported_at` dan `emergency_declared_at`) dengan uji unit
-- [ ] T105 [US4] Implementasikan modul kejadian di `apps/api/src/modules/spm/events/` (`events.controller.ts`, `events.service.ts`, `events.repository.ts`): jalur `/:fy/events*`
-- [ ] T106 [US4] Implementasikan warga terdampak di `apps/api/src/modules/spm/events/affected.controller.ts` dan `affected.service.ts`: ambil data diri dari `persons`; buat orang baru dengan data minimum bila belum ada; tulis riwayat tiap perubahan status
-- [ ] T107 [P] [US4] Implementasikan petugas aktif di `apps/api/src/modules/spm/events/event-officers.controller.ts` dan `event-officers.service.ts`
-- [ ] T108 [P] [US4] Definisikan Form 5.A.9-5.A.12 di `packages/shared/src/spm/forms/form-5a9.ts`, `form-5a10.ts`, `form-5a11.ts`, `form-5a12.ts` dan penyedia ekspornya di `apps/api/src/modules/spm/exports/providers/events.provider.ts`; formulir kosong diekspor dengan keterangan "nihil"
-- [ ] T109 [P] [US4] Buat layar kejadian di `apps/web/src/features/spm/events/EventsPage.tsx`, `EventForm.tsx`, `EventDetailPage.tsx`, `AffectedTable.tsx`, `EventOfficersTable.tsx`
+- [X] T100 [P] [US4] Buat skema `disaster_events` di `apps/api/src/db/schema/disaster-events.ts`: `occurred_at`, `reported_at` (≥ `occurred_at`), `location_text`, `kelurahan_id nullable`, `location geography(Point,4326) nullable`, `emergency_declared_at nullable` (null = tidak dikeluarkan), `emergency_doc_file_id`
+- [X] T101 [P] [US4] Buat skema `affected_persons` dan `affected_status_history` di `apps/api/src/db/schema/affected-persons.ts` dan `affected-status-history.ts`: unik `(event_id, person_id)`; `status` enum `meninggal | hilang | medis_darurat | medis_lanjut | selamat`; `is_displaced`; riwayat hanya-tambah
+- [X] T102 [P] [US4] Buat skema `event_officers` di `apps/api/src/db/schema/event-officers.ts`: unik `(event_id, officer_record_id)`; penanda penugasan; `post_type`; `post_kecamatan_id`; `post_kelurahan_id`
+- [X] T103 [US4] Buat migrasi untuk T100-T102 dengan pemicu kunci tahun di `apps/api/src/db/migrations/`
+- [X] T104 [P] [US4] Implementasikan turunan status darurat di `packages/shared/src/spm/emergency-status.ts` (`tidak_dikeluarkan | kurang_24_jam | lebih_24_jam` dari `reported_at` dan `emergency_declared_at`) dengan uji unit
+- [X] T105 [US4] Implementasikan modul kejadian di `apps/api/src/modules/spm/events/` (`events.controller.ts`, `events.service.ts`, `events.repository.ts`): jalur `/:fy/events*`
+- [X] T106 [US4] Implementasikan warga terdampak di `apps/api/src/modules/spm/events/affected.controller.ts` dan `affected.service.ts`: ambil data diri dari `persons`; buat orang baru dengan data minimum bila belum ada; tulis riwayat tiap perubahan status
+- [X] T107 [P] [US4] Implementasikan petugas aktif di `apps/api/src/modules/spm/events/event-officers.controller.ts` dan `event-officers.service.ts`
+- [X] T108 [P] [US4] Definisikan Form 5.A.9-5.A.12 di `packages/shared/src/spm/forms/form-5a9.ts`, `form-5a10.ts`, `form-5a11.ts`, `form-5a12.ts` dan penyedia ekspornya di `apps/api/src/modules/spm/exports/providers/events.provider.ts`; formulir kosong diekspor dengan keterangan "nihil"
+- [X] T109 [P] [US4] Buat layar kejadian di `apps/web/src/features/spm/events/EventsPage.tsx`, `EventForm.tsx`, `EventDetailPage.tsx`, `AffectedTable.tsx`, `EventOfficersTable.tsx`
 
 **Checkpoint**: US4 berfungsi (quickstart skenario 11-12)
+
+**Catatan implementasi US4 (2026-12-09)**:
+
+- `affected_persons` dan `event_officers` diberi `fiscal_year_id` (disalin dari kejadian) agar
+  pemicu kunci tahun berlaku; `affected_status_history` hanya-tambah lewat pemicu.
+- Waktu kejadian/laporan disimpan `timestamptz`; layar dan ekspor memakai WITA. Status darurat
+  "< 24 jam" mencakup tepat 24 jam (≤ 24 jam, data-model).
+- Warga terdampak dapat dipilih dengan `personId`, NIK (orang yang sama dipakai ulang), atau data
+  minimum tanpa NIK; korban baru tidak dibuatkan catatan warga 5.A.1.
+- Form 5.A.9-5.A.11 diekspor satu lembar per kejadian (`?event=` untuk satu kejadian); judul
+  lembar ditambah "KEJADIAN: nama (tanggal)". Tahun tanpa kejadian → satu lembar kosong
+  berketerangan "Nihil". `emergency_doc_file_id` belum diisi dari layar (unggah dokumen belum ada).
+- Kepala Form 5.A.10 dan 5.A.12 pada lembar kerja tidak memuat baris penomoran kolom; ekspor
+  menyalin kepala apa adanya. Kepala 5.A.10 menaruh "PENGUNGSI" di atas kolom medis lanjut dan
+  selamat; status mengungsi disimpan (`is_displaced`) tetapi tidak punya kolom sendiri.
+- Form 5.A.11 kolom 22 = posko (centang); kolom 23-24 = kecamatan dan desa pos lapangan.
+- `hazard_types` dibuat otomatis dari daftar jenis bencana bila belum di-seed.
+
 
 ---
 
@@ -450,6 +468,11 @@ Tambahan dari US2: (c) judul resmi Form 5.A.2, 5.A.4, 5.A.6 (tidak tertulis di l
 Tambahan dari US3: (f) aturan impor Form 5.A.5 (jabatan, kelurahan tugas/pos dari kolom 9,
 `is_ops` otomatis, jenis bencana dilengkapi di layar); (g) kolom 22 Form 5.A.2 "petugas operasi"
 ditafsirkan sebagai penanda `is_ops`; (h) penyambungan modul relawan fitur 001.
+
+Tambahan dari US4: (i) letak kolom pengungsi pada Form 5.A.10 (kepala lembar kerja tampak
+bergeser); (j) tafsir kolom 23-24 Form 5.A.11 sebagai lokasi pos lapangan; (k) judul resmi Form
+5.A.7, 5.A.10, 5.A.11, 5.A.12 (tidak tertulis di lembar kerja); (l) bentuk ekspor per kejadian
+(satu lembar per kejadian).
 
 ## Notes
 

@@ -19,8 +19,8 @@ describe('petugas dan aparatur (US3)', () => {
     setTestEnv();
     app = await createTestApp();
     pool = testPool();
-    kelA = await createNamedKelurahan(pool, 'Kuin');
-    kelOut = await createNamedKelurahan(pool, 'Teluk');
+    kelA = await createNamedKelurahan(pool, 'Pemurus');
+    kelOut = await createNamedKelurahan(pool, 'Gadang');
     await prepareYear(app, pool, YEAR, [kelA.id]);
     op = await loginAs(app, pool, 'operator_bpbd');
     await addResident(op, YEAR, residentBody(kelA.id, { nik: residentNik, fullName: 'Warga Petugas Sintetis' }));

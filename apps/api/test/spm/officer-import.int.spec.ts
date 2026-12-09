@@ -25,7 +25,7 @@ describe('impor Form 5.A.5 (US3)', () => {
     setTestEnv();
     app = await createTestApp();
     pool = testPool();
-    kel = await createNamedKelurahan(pool, 'Sungai Miai');
+    kel = await createNamedKelurahan(pool, 'Tatah Makmur');
     await prepareYear(app, pool, YEAR, [kel.id]);
     op = await loginAs(app, pool, 'operator_bpbd');
   });

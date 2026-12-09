@@ -85,6 +85,10 @@ describe('ekspor berkas emas (US2)', () => {
     ['5.A.4', '5a4'],
     ['5.A.5', '5a5'],
     ['5.A.6', '5a6'],
+    ['5.A.9', '5a9'],
+    ['5.A.10', '5a10'],
+    ['5.A.11', '5a11'],
+    ['5.A.12', '5a12'],
   ])('kepala XLSX Form %s sama dengan rujukan', async (code, f) => {
     const r = ref(f);
     const { titled, shift } = shiftOf(r);
@@ -142,7 +146,7 @@ describe('ekspor berkas emas (US2)', () => {
     expect(res.status).toBe(200);
     const zip = await JSZip.loadAsync(res.body as Buffer);
     expect(Object.keys(zip.files).sort()).toEqual(
-      ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.5', '5.A.6'].flatMap((c) => [`Form-${c}-TA${YEAR}.pdf`, `Form-${c}-TA${YEAR}.xlsx`]).sort(),
+      ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.5', '5.A.6', '5.A.9', '5.A.10', '5.A.11', '5.A.12'].flatMap((c) => [`Form-${c}-TA${YEAR}.pdf`, `Form-${c}-TA${YEAR}.xlsx`]).sort(),
     );
     const { rows } = await pool.query(`SELECT action FROM audit_log WHERE id > $1 ORDER BY id`, [before]);
     expect(rows.map((r) => r.action)).toEqual(['form.export', 'form.export_all']);

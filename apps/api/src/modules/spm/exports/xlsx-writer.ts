@@ -22,12 +22,12 @@ function shiftRange(range: string, shift: number): string {
 /** Menambahkan satu lembar formulir ke buku kerja sesuai `FormDefinition` (kepala resmi). */
 export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: ReportMeta): ExcelJS.Worksheet {
   const { form } = sheet;
-  const ws = wb.addWorksheet(form.sheetName.slice(0, 31));
+  const ws = wb.addWorksheet((sheet.sheetName ?? form.sheetName).slice(0, 31));
   const ncol = form.columns.length;
   const lastCol = form.columns[ncol - 1]!.letter;
   const { titled, shift, firstDataRow } = headerLayout(form);
 
-  ws.getCell('A1').value = titleText(form);
+  ws.getCell('A1').value = titleText(form, sheet.titleSuffix);
   ws.getCell('A1').font = { bold: true, size: 12 };
   if (!titled) ws.mergeCells(`A1:${lastCol}1`);
   metaLines(meta).forEach((t, i) => {

@@ -8,6 +8,10 @@ export interface ExportSheet {
   rows: CellOut[][];
   /** Catatan di bawah tabel (mis. kolom yang belum dapat dihitung). */
   notes: string[];
+  /** Tambahan judul, mis. nama kejadian untuk formulir per kejadian. */
+  titleSuffix?: string;
+  /** Nama lembar kerja pengganti (unik dalam satu buku kerja). */
+  sheetName?: string;
 }
 
 export interface ReportMeta {
@@ -31,8 +35,9 @@ export function headerLayout(form: FormDefinition): { titled: boolean; tableTop:
   return { titled, tableTop, shift, firstDataRow: form.headerLastRow + shift + 1 };
 }
 
-export function titleText(form: FormDefinition): string {
-  return hasTitleRow(form) ? form.cells.A1! : `FORM ${form.formCode} ${form.title}`;
+export function titleText(form: FormDefinition, suffix?: string): string {
+  const base = hasTitleRow(form) ? form.cells.A1! : `FORM ${form.formCode} ${form.title}`;
+  return suffix ? `${base} — ${suffix}` : base;
 }
 
 export function metaLines(meta: ReportMeta): string[] {

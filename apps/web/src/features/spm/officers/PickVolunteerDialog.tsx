@@ -8,11 +8,15 @@ export function PickVolunteerDialog({ onClose }: { onClose: () => void }) {
   return (
     <Drawer title="Pilih dari basis data relawan" onClose={onClose}>
       <p role="note">
-        Belum tersedia: modul relawan terverifikasi belum tersambung. Tambahkan petugas secara manual; data diri dan sertifikasi relawan dapat
-        diisi pada formulir petugas.
+        Belum tersedia: modul relawan terverifikasi belum tersambung. Tambahkan petugas secara
+        manual; data diri dan sertifikasi relawan dapat diisi pada formulir petugas.
       </p>
       <div className="mt-4 flex justify-end">
-        <button type="button" onClick={onClose} className="min-h-11 rounded border border-slate-500 px-4">
+        <button
+          type="button"
+          onClick={onClose}
+          className="min-h-11 rounded border border-slate-500 px-4"
+        >
           Tutup
         </button>
       </div>

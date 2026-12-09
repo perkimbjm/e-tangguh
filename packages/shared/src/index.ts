@@ -16,3 +16,5 @@ export * from './spm/forms';
 export * from './spm/recap';
 export * from './spm/officers-api';
 export * from './spm/validation/officer-row';
+export * from './spm/emergency-status';
+export * from './spm/events-api';

@@ -14,6 +14,12 @@ describe('definisi formulir = rujukan kepala resmi', () => {
     ['5.A.4', '5a4'],
     ['5.A.5', '5a5'],
     ['5.A.6', '5a6'],
+    ['5.A.7', '5a7'],
+    ['5.A.8', '5a8'],
+    ['5.A.9', '5a9'],
+    ['5.A.10', '5a10'],
+    ['5.A.11', '5a11'],
+    ['5.A.12', '5a12'],
   ])('%s', (code, f) => {
     const r = ref(f);
     const d = FORM_DEFINITIONS[code]!;

@@ -1,4 +1,9 @@
-import { OFFICER_POSITIONS, type OfficerDto, POSITION_LABEL, EMPLOYMENT_LABEL } from '@etangguh/shared';
+import {
+  OFFICER_POSITIONS,
+  type OfficerDto,
+  POSITION_LABEL,
+  EMPLOYMENT_LABEL,
+} from '@etangguh/shared';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { type Column, DataTable } from '../../../components/DataTable';
@@ -11,7 +16,9 @@ import { OfficerForm } from './OfficerForm';
 import { PickVolunteerDialog } from './PickVolunteerDialog';
 
 const roles = (o: OfficerDto) =>
-  [o.isTrcPdb && 'TRC PDB', o.isTrcKlb && 'TRC KLB', o.isPpe && 'PPE', o.isOps && 'Operasi'].filter(Boolean).join(', ') || '-';
+  [o.isTrcPdb && 'TRC PDB', o.isTrcKlb && 'TRC KLB', o.isPpe && 'PPE', o.isOps && 'Operasi']
+    .filter(Boolean)
+    .join(', ') || '-';
 
 /** Daftar petugas dan aparatur per tahun (Form 5.A.5); sumber kolom petugas Form 5.A.4 dan 5.A.6. */
 export function OfficersPage() {
@@ -30,10 +37,18 @@ export function OfficersPage() {
   const columns: Column<OfficerDto>[] = [
     { key: 'n', header: 'Nama', render: (o) => o.fullName },
     { key: 'nik', header: 'NIK', render: (o) => o.nikMasked ?? 'Belum ada' },
-    { key: 'j', header: 'Jabatan', render: (o) => `${POSITION_LABEL[o.position]} (${EMPLOYMENT_LABEL[o.employmentStatus]})` },
+    {
+      key: 'j',
+      header: 'Jabatan',
+      render: (o) => `${POSITION_LABEL[o.position]} (${EMPLOYMENT_LABEL[o.employmentStatus]})`,
+    },
     { key: 'k', header: 'Kelurahan tugas', render: (o) => o.dutyKelurahanName ?? '-' },
     { key: 't', header: 'Penanda', render: roles },
-    { key: 'hz', header: 'Jenis bencana', render: (o) => (o.hazardMask ? hazardNames(o.hazardMask) : 'Belum diisi') },
+    {
+      key: 'hz',
+      header: 'Jenis bencana',
+      render: (o) => (o.hazardMask ? hazardNames(o.hazardMask) : 'Belum diisi'),
+    },
     { key: 'w', header: 'Warga rawan', render: (o) => (o.isResident ? 'Ya' : 'Tidak') },
   ];
   if (canEdit) {
@@ -61,10 +76,18 @@ export function OfficersPage() {
         </h1>
         {canEdit && (
           <span className="flex gap-2">
-            <button type="button" className="min-h-11 rounded border border-blue-800 px-4 text-blue-800" onClick={() => setPicking(true)}>
+            <button
+              type="button"
+              className="min-h-11 rounded border border-blue-800 px-4 text-blue-800"
+              onClick={() => setPicking(true)}
+            >
               Pilih dari relawan
             </button>
-            <button type="button" className="min-h-11 rounded bg-blue-800 px-4 text-white" onClick={() => setEditing('baru')}>
+            <button
+              type="button"
+              className="min-h-11 rounded bg-blue-800 px-4 text-white"
+              onClick={() => setEditing('baru')}
+            >
               Tambah petugas
             </button>
           </span>
@@ -73,7 +96,11 @@ export function OfficersPage() {
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm">
           Jabatan
-          <select className="min-h-11 rounded border border-slate-400 px-3" value={position} onChange={(e) => setPosition(e.target.value)}>
+          <select
+            className="min-h-11 rounded border border-slate-400 px-3"
+            value={position}
+            onChange={(e) => setPosition(e.target.value)}
+          >
             <option value="">Semua</option>
             {OFFICER_POSITIONS.map((p) => (
               <option key={p} value={p}>
@@ -84,7 +111,11 @@ export function OfficersPage() {
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Cari nama
-          <input className="min-h-11 rounded border border-slate-400 px-3" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            className="min-h-11 rounded border border-slate-400 px-3"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </label>
       </div>
       {q.isError && <p role="alert">Galat: {q.error.message}</p>}
@@ -96,7 +127,13 @@ export function OfficersPage() {
         empty="Belum ada petugas untuk tahun ini"
         columns={columns}
       />
-      {editing && fy && <OfficerForm fy={fy} officer={editing === 'baru' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && fy && (
+        <OfficerForm
+          fy={fy}
+          officer={editing === 'baru' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {picking && <PickVolunteerDialog onClose={() => setPicking(false)} />}
       <ConfirmDialog
         open={!!deleting}
@@ -111,7 +148,9 @@ export function OfficersPage() {
           remove
             .mutateAsync(o.id)
             .then(() => toast('sukses', 'Petugas dihapus'))
-            .catch((e: unknown) => toast('galat', e instanceof ApiError ? e.message : 'Gagal menghapus'));
+            .catch((e: unknown) =>
+              toast('galat', e instanceof ApiError ? e.message : 'Gagal menghapus'),
+            );
         }}
       />
     </section>

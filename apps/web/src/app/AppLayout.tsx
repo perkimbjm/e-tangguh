@@ -54,6 +54,11 @@ export function AppLayout() {
                     Petugas
                   </NavLink>
                 )}
+                {BPBD_ROLES.includes(user!.role) && (
+                  <NavLink to="/spm/kejadian" className={navCls}>
+                    Kejadian
+                  </NavLink>
+                )}
                 <NavLink to="/spm/rekap" className={navCls}>
                   Rekap
                 </NavLink>

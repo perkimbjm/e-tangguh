@@ -1,4 +1,5 @@
 import {
+  EVENT_FORMS,
   EXPORT_FORMS,
   type ExportFormCode,
   RECAP_FORMS,
@@ -19,6 +20,7 @@ import type { ExportSheet, ReportMeta } from './export-types';
 import { writePdf } from './pdf-writer';
 import { form5A1Sheet } from './providers/form-5a1.provider';
 import { form5A2Sheet } from './providers/form-5a2.provider';
+import { EventsExportSource } from './providers/events.provider';
 import { OfficerSource } from './providers/form-5a5.provider';
 import { recapSheet } from './providers/recap.provider';
 import { ResidentSource } from './providers/resident-source';
@@ -43,6 +45,7 @@ export class ExportsService {
     private readonly recapRepo: RecapRepository,
     private readonly dbs: DbService,
     private readonly officers: OfficerSource,
+    private readonly events: EventsExportSource,
   ) {}
 
   /** Wilayah kepala laporan dari `app_settings.report_region`, bawaan Kota Banjarmasin. */
@@ -52,11 +55,24 @@ export class ExportsService {
     return { provinsi: v.provinsi ?? DEFAULT_REGION.provinsi, kabupatenKota: v.kabupatenKota ?? DEFAULT_REGION.kabupatenKota, year };
   }
 
-  async sheet(user: SessionUser, year: number, formCode: string, kelurahanId?: string): Promise<ExportSheet> {
+  /** Lembar-lembar satu formulir: formulir per kejadian satu lembar per kejadian, lainnya satu lembar. */
+  async sheets(user: SessionUser, year: number, formCode: string, opts: { kelurahanId?: string; eventId?: string } = {}): Promise<ExportSheet[]> {
+    if (formCode === '5.A.12' || (EVENT_FORMS as readonly string[]).includes(formCode)) {
+      this.assertAllowed(user, formCode);
+      return this.events.sheets(await this.years.get(year), formCode, opts.eventId);
+    }
+    return [await this.sheet(user, year, formCode, opts.kelurahanId)];
+  }
+
+  private assertAllowed(user: SessionUser, formCode: string) {
     if (!(EXPORT_FORMS as readonly string[]).includes(formCode)) throw Errors.notFound(`Ekspor Form ${formCode} belum tersedia`);
     if (user.role === 'pendata_kelurahan' && !DETAIL_FORMS.includes(formCode)) {
       throw Errors.forbidden('Pendata kelurahan hanya dapat mengekspor Form 5.A.1 dan 5.A.2 kelurahannya');
     }
+  }
+
+  async sheet(user: SessionUser, year: number, formCode: string, kelurahanId?: string): Promise<ExportSheet> {
+    this.assertAllowed(user, formCode);
     const fy = await this.years.get(year);
     const scope = KelurahanScope.resolve(user, kelurahanId);
     if ((RECAP_FORMS as readonly string[]).includes(formCode)) {
@@ -68,16 +84,22 @@ export class ExportsService {
     return form5A2Sheet(rows, await this.recapRepo.variations(fy.id, null));
   }
 
-  async exportForm(user: SessionUser, year: number, formCode: string, format: ExportFormat, kelurahanId?: string): Promise<ExportFile> {
-    const sheet = await this.sheet(user, year, formCode, kelurahanId);
+  async exportForm(
+    user: SessionUser,
+    year: number,
+    formCode: string,
+    format: ExportFormat,
+    opts: { kelurahanId?: string; eventId?: string } = {},
+  ): Promise<ExportFile> {
+    const sheets = await this.sheets(user, year, formCode, opts);
     const meta = await this.meta(year);
     const base = `Form-${formCode}-TA${year}`;
     return format === 'pdf'
-      ? { filename: `${base}.pdf`, contentType: 'application/pdf', body: await writePdf([sheet], meta) }
+      ? { filename: `${base}.pdf`, contentType: 'application/pdf', body: await writePdf(sheets, meta) }
       : {
           filename: `${base}.xlsx`,
           contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          body: await writeXlsx([sheet], meta),
+          body: await writeXlsx(sheets, meta),
         };
   }
 
@@ -86,9 +108,9 @@ export class ExportsService {
     const meta = await this.meta(year);
     const zip = new JSZip();
     for (const code of EXPORT_FORMS as readonly ExportFormCode[]) {
-      const sheet = await this.sheet(user, year, code);
-      zip.file(`Form-${code}-TA${year}.xlsx`, await writeXlsx([sheet], meta));
-      zip.file(`Form-${code}-TA${year}.pdf`, await writePdf([sheet], meta));
+      const sheets = await this.sheets(user, year, code);
+      zip.file(`Form-${code}-TA${year}.xlsx`, await writeXlsx(sheets, meta));
+      zip.file(`Form-${code}-TA${year}.pdf`, await writePdf(sheets, meta));
     }
     const body = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     return { filename: `SPM-5A-TA${year}.zip`, contentType: 'application/zip', body };
