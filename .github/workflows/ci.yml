@@ -31,6 +31,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Paket bersama dipakai lewat dist/ oleh api dan tools: bangun sebelum typecheck/test.
+      - run: pnpm --filter @etangguh/shared build
       # Batas 400 baris per berkas (max-lines) ditegakkan di sini.
       - run: pnpm lint
       - run: pnpm typecheck
