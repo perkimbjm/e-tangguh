@@ -37,8 +37,14 @@ export function headerBody(sheet: ExportSheet): TableCell[][] {
     const s = splitAddress(a);
     const e = splitAddress(b);
     if (s.row < tableTop) continue;
-    const c0 = columnIndex(s.col) - 1;
-    const c1 = Math.min(columnIndex(e.col) - 1, ncol - 1);
+    // Kolom rujukan bisa melompati huruf (mis. 5.A.5 tanpa kolom V): petakan huruf → indeks kolom.
+    const inRange = form.columns.flatMap((col, i) => {
+      const x = columnIndex(col.letter);
+      return x >= columnIndex(s.col) && x <= columnIndex(e.col) ? [i] : [];
+    });
+    if (inRange.length === 0) continue;
+    const c0 = inRange[0]!;
+    const c1 = inRange[inRange.length - 1]!;
     const r0 = s.row - tableTop;
     const r1 = e.row - tableTop;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r !== r0 || c !== c0) grid[r]![c] = {};

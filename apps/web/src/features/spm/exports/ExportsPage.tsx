@@ -10,6 +10,7 @@ const TITLES: Record<(typeof EXPORT_FORMS)[number], string> = {
   '5.A.2': 'Kerawanan tempat tinggal warga',
   '5.A.3': 'Rekap kelompok warga menurut kelompok kerawanan',
   '5.A.4': 'Rekap aparatur dan warga di kawasan rawan',
+  '5.A.5': 'Daftar petugas operasi penanggulangan bencana',
   '5.A.6': 'Rekap warga dan petugas per jenis bencana',
 };
 const DETAIL = ['5.A.1', '5.A.2'];

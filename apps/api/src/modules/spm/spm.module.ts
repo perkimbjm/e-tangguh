@@ -7,6 +7,7 @@ import { HazardZonesRepository } from './hazard-zones/hazard-zones.repository';
 import { HazardZonesService } from './hazard-zones/hazard-zones.service';
 import { ExportsController } from './exports/exports.controller';
 import { ExportsService } from './exports/exports.service';
+import { OfficerSource } from './exports/providers/form-5a5.provider';
 import { ResidentSource } from './exports/providers/resident-source';
 import { ImportCleanup } from './imports/import-cleanup';
 import { ImportValidator } from './imports/import-validator';
@@ -15,6 +16,11 @@ import { ImportsRepository } from './imports/imports.repository';
 import { ImportsService } from './imports/imports.service';
 import { RegionMatcher } from './imports/region-matcher';
 import { ResidentImportWriter } from './imports/resident-import.writer';
+import { OfficerImport } from './officers/officer-import';
+import { OfficersController } from './officers/officers.controller';
+import { OfficersRepository } from './officers/officers.repository';
+import { OfficersService } from './officers/officers.service';
+import { UnavailableVolunteerSource, VolunteerSource } from './officers/volunteer-source';
 import { RecapController } from './recap/recap.controller';
 import { RecapRepository } from './recap/recap.repository';
 import { RecapService } from './recap/recap.service';
@@ -29,7 +35,7 @@ import { ResidentsRepository } from './residents/residents.repository';
 import { ResidentsService } from './residents/residents.service';
 import { TemplatesController } from './templates/templates.controller';
 
-/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2). */
+/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2); petugas (US3). */
 @Module({
   imports: [FiscalYearsModule, PersonsModule, RegionsModule],
   controllers: [
@@ -42,6 +48,7 @@ import { TemplatesController } from './templates/templates.controller';
     ResidentsController,
     RecapController,
     ExportsController,
+    OfficersController,
   ],
   providers: [
     HazardZonesRepository,
@@ -61,6 +68,11 @@ import { TemplatesController } from './templates/templates.controller';
     RecapService,
     ResidentSource,
     ExportsService,
+    OfficerSource,
+    OfficersRepository,
+    OfficersService,
+    OfficerImport,
+    { provide: VolunteerSource, useClass: UnavailableVolunteerSource },
   ],
   exports: [ResidentsRepository, HazardZonesRepository],
 })

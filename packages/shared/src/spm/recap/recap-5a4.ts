@@ -28,13 +28,13 @@ export function recap5A4(ctx: RecapContext): RecapLayout {
   const add = (rowKey: string, colKey: string, c: Omit<CellDefinition, 'formCode' | 'rowKey' | 'colKey'>) =>
     cells.push({ formCode: '5.A.4', rowKey, colKey, ...c });
   for (const { row, predicate } of rows) {
-    for (const [key] of OFFICER_COLS) add(row.key, key, { source: 'officer', measure: 'petugas', predicate: { ...predicate, officerTag: `employment:${key}` } });
+    for (const [key] of OFFICER_COLS) add(row.key, key, { source: 'officer', measure: 'petugas', predicate: { ...predicate, inZone: true, officerTag: `employment:${key}` } });
     add(row.key, 'jiwa', { source: 'resident', measure: 'jiwa', predicate });
     add(row.key, 'kk', { source: 'resident', measure: 'kk', predicate });
     add(row.key, 'kk_miskin', { source: 'resident', measure: 'kk_miskin', predicate });
     add(row.key, 'abk', { source: 'resident', measure: 'jiwa', predicate: { ...predicate, hasSpecialNeeds: true } });
     add(row.key, 'rentan', { source: 'resident', measure: 'jiwa', predicate: { ...predicate, vulnerableAge: true } });
-    add(row.key, 'relawan', { source: 'officer', measure: 'petugas', predicate: { ...predicate, officerTag: 'role:relawan' } });
+    add(row.key, 'relawan', { source: 'officer', measure: 'petugas', predicate: { ...predicate, inZone: true, officerTag: 'role:relawan' } });
   }
   return {
     formCode: '5.A.4',
@@ -43,7 +43,7 @@ export function recap5A4(ctx: RecapContext): RecapLayout {
     cells,
     sums: [],
     notes: [
-      'Kolom aparatur (4-8) dan keterangan relawan (14) dihitung dari daftar petugas (modul petugas/aparatur, US3).',
+      'Kolom aparatur (4-8) dan keterangan relawan (14) dihitung dari daftar petugas menurut kelurahan wilayah tugas; hanya kelurahan yang memiliki kawasan rawan.',
       'KK miskin = keluarga yang kepala keluarganya tercatat miskin.',
       'Keterangan kolom 14 berisi jumlah relawan (tafsir penyusun; formulir tidak memiliki kolom relawan).',
     ],

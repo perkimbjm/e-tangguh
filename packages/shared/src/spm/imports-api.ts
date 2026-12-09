@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { RowError } from './validation/error-codes';
 
-export const IMPORT_FORMS = ['5.A.1', '5.A.2'] as const;
+export const IMPORT_FORMS = ['5.A.1', '5.A.2', '5.A.5'] as const;
 export type ImportFormCode = (typeof IMPORT_FORMS)[number];
 export const IMPORT_OUTCOMES = ['baru', 'berubah', 'sama', 'ditolak'] as const;
 export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number];

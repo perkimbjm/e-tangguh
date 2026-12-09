@@ -46,6 +46,26 @@ describe('ekspor berkas emas (US2)', () => {
     op = await loginAs(app, pool, 'operator_bpbd');
     for (const k of kels) await addResident(op, YEAR, residentBody(k.id, { kk: `99222200000${String(kels.indexOf(k)).padStart(5, '0')}`, isFamilyHead: true }));
     await addResident(op, YEAR, residentBody(kels[0]!.id, { nik: null, noNikReason: 'Bayi belum terdaftar', birthDate: '2025-01-01' }));
+    const officer = await op.agent
+      .post(`/api/v1/spm/${YEAR}/officers`)
+      .set('x-csrf-token', op.csrf)
+      .send({
+        nik: '9933440000000001',
+        fullName: 'Petugas Emas Sintetis',
+        gender: 'P',
+        birthDate: '1985-05-05',
+        position: 'linmas',
+        dutyKelurahanId: kels[1]!.id,
+        isTrcKlb: true,
+        isTrcPdb: false,
+        isPpe: false,
+        isOps: true,
+        postType: 'posko',
+        postKelurahanId: kels[1]!.id,
+        hazards: ['banjir'],
+        address: 'Jl. Sintetis Petugas',
+      });
+    expect(officer.status, JSON.stringify(officer.body)).toBe(201);
   });
   afterAll(async () => {
     await app.close();
@@ -63,6 +83,7 @@ describe('ekspor berkas emas (US2)', () => {
     ['5.A.2', '5a2'],
     ['5.A.3', '5a3'],
     ['5.A.4', '5a4'],
+    ['5.A.5', '5a5'],
     ['5.A.6', '5a6'],
   ])('kepala XLSX Form %s sama dengan rujukan', async (code, f) => {
     const r = ref(f);
@@ -98,6 +119,21 @@ describe('ekspor berkas emas (US2)', () => {
     expect(String(noNik!.getCell(15).value)).toBe('Balita');
   });
 
+  it('isi 5.A.5 ditulis menurut huruf kolom rujukan (kolom V dilompati)', async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await download('5.A.5')) as unknown as ExcelJS.Buffer);
+    const ws = wb.worksheets[0]!;
+    const row = ws.getRow(3 + 4 + 1); // kepala rujukan s.d. baris 3, geser 4 (tanpa baris judul)
+    expect(String(row.getCell('B').value)).toBe('Petugas Emas Sintetis');
+    expect(String(row.getCell('R').value)).toBe('✓'); // satlinmas
+    expect(row.getCell('V').value ?? null).toBeNull();
+    expect(String(row.getCell('W').value)).toBe('✓'); // TRC KLB
+    expect(String(row.getCell('Z').value)).toBe('✓'); // posko
+    expect(String(row.getCell('H').value)).toBe('Jl. Sintetis Petugas');
+    const pdf = await download('5.A.5', 'pdf');
+    expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
+  });
+
   it('PDF dan paket ZIP dihasilkan dan tercatat audit', async () => {
     const before = await maxAuditId(pool);
     const pdf = await download('5.A.2', 'pdf');
@@ -106,7 +142,7 @@ describe('ekspor berkas emas (US2)', () => {
     expect(res.status).toBe(200);
     const zip = await JSZip.loadAsync(res.body as Buffer);
     expect(Object.keys(zip.files).sort()).toEqual(
-      ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.6'].flatMap((c) => [`Form-${c}-TA${YEAR}.pdf`, `Form-${c}-TA${YEAR}.xlsx`]).sort(),
+      ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.5', '5.A.6'].flatMap((c) => [`Form-${c}-TA${YEAR}.pdf`, `Form-${c}-TA${YEAR}.xlsx`]).sort(),
     );
     const { rows } = await pool.query(`SELECT action FROM audit_log WHERE id > $1 ORDER BY id`, [before]);
     expect(rows.map((r) => r.action)).toEqual(['form.export', 'form.export_all']);

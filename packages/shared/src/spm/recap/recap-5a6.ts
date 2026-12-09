@@ -46,7 +46,7 @@ export function recap5A6(_ctx: RecapContext): RecapLayout {
     cells,
     sums: [{ colKey: 'wajib_latih', of: ['kk', 'petugas'] }],
     notes: [
-      'Kolom petugas (6-10) dihitung dari daftar petugas (modul petugas/aparatur, US3).',
+      'Kolom petugas (6-10) dihitung dari daftar petugas menurut penanda tugas dan jenis bencana yang ditangani; kolom 10 = petugas dengan sedikitnya satu penanda (tidak dijumlah ganda).',
       'Kolom 11 = kolom 4 + kolom 10 sesuai kepala kolom formulir; keterangan berkas kerja bergeser satu kolom (perlu konfirmasi BPBD).',
     ],
   };

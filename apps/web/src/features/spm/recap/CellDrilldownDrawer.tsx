@@ -52,7 +52,13 @@ export function CellDrilldownDrawer({
                       ]
                     : kind === 'kelurahan'
                       ? [{ key: 'n', header: 'Kelurahan', render: (r) => (r.kind === 'kelurahan' ? r.name : '') }]
-                      : [
+                      : kind === 'petugas'
+                        ? [
+                            { key: 'n', header: 'Nama', render: (r) => (r.kind === 'petugas' ? r.fullName : '') },
+                            { key: 'j', header: 'Jabatan', render: (r) => (r.kind === 'petugas' ? r.position : '') },
+                            { key: 'k', header: 'Kelurahan tugas', render: (r) => (r.kind === 'petugas' ? (r.kelurahanName ?? '-') : '') },
+                          ]
+                        : [
                           { key: 'n', header: 'Nama', render: (r) => (r.kind === 'warga' ? r.fullName : '') },
                           { key: 'nik', header: 'NIK', render: (r) => (r.kind === 'warga' ? (r.nikMasked ?? 'Belum ada') : '') },
                           { key: 'w', header: 'Kelurahan / RW / RT', render: (r) => (r.kind === 'warga' ? `${r.kelurahanName} / ${r.rw} / ${r.rt}` : '') },

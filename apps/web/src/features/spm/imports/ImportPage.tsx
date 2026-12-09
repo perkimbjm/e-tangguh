@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { useToast } from '../../../components/Toast';
 import { ApiError } from '../../../lib/api-client';
 import { useFiscalYear } from '../../../lib/fiscal-year';
+import { useSession } from '../../../lib/session';
 import { templateUrl, useImport, useImportActions } from './api';
 import { ImportPreview } from './ImportPreview';
 
@@ -13,6 +14,9 @@ export function ImportPage() {
   const { selected } = useFiscalYear();
   const fy = selected?.year;
   const toast = useToast();
+  const { user } = useSession();
+  // Form 5.A.5 (daftar petugas) hanya untuk BPBD.
+  const forms = IMPORT_FORMS.filter((f) => f !== '5.A.5' || user?.role !== 'pendata_kelurahan');
   const [formCode, setFormCode] = useState<ImportFormCode>('5.A.1');
   const [file, setFile] = useState<File | null>(null);
   const [batchId, setBatchId] = useState<string | null>(null);
@@ -47,7 +51,7 @@ export function ImportPage() {
             value={formCode}
             onChange={(e) => setFormCode(e.target.value as ImportFormCode)}
           >
-            {IMPORT_FORMS.map((f) => (
+            {forms.map((f) => (
               <option key={f} value={f}>
                 Form {f}
               </option>

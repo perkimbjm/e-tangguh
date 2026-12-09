@@ -20,6 +20,10 @@ export interface ExportResident {
   specialNeeds: string | null;
   ageGroup: 'balita' | 'anak' | 'dewasa' | 'lansia';
   hazardMask: number;
+  /** Juga tercatat sebagai aparatur (status kepegawaian selain non-aparatur) pada tahun yang sama. */
+  isAparatur: boolean;
+  /** Juga tercatat sebagai petugas operasi pada tahun yang sama. */
+  isOps: boolean;
 }
 
 interface Raw {
@@ -38,6 +42,8 @@ interface Raw {
   special_needs_enc: Buffer | null;
   age_group: ExportResident['ageGroup'];
   hazard_mask: number;
+  aparatur: boolean;
+  ops: boolean;
 }
 
 /**
@@ -55,12 +61,14 @@ export class ResidentSource {
     const res = await this.dbs.db.execute(sql`
       SELECT p.full_name, r.is_family_head, p.nik_enc, f.kk_enc, p.gender, p.birth_place,
         to_char(p.birth_date, 'YYYY-MM-DD') AS birth_date, r.address_enc, k.name AS kel, c.name AS kec,
-        r.is_poor, r.has_special_needs, r.special_needs_enc, r.age_group, r.hazard_mask
+        r.is_poor, r.has_special_needs, r.special_needs_enc, r.age_group, r.hazard_mask,
+        COALESCE(o.employment_status <> 'non_aparatur', FALSE) AS aparatur, COALESCE(o.is_ops, FALSE) AS ops
       FROM resident_records r
         JOIN persons p ON p.id = r.person_id
         LEFT JOIN families f ON f.id = r.family_id
         JOIN regions k ON k.id = r.kelurahan_id
         JOIN regions c ON c.id = k.parent_id
+        LEFT JOIN officer_records o ON o.person_id = r.person_id AND o.fiscal_year_id = r.fiscal_year_id
       WHERE ${residentBase(fiscalYearId, kelurahanId)}
       ORDER BY c.name, k.name, f.kk_last4 NULLS LAST, r.family_id NULLS LAST, r.is_family_head DESC, p.full_name, r.id`);
     return (res.rows as unknown as Raw[]).map((r) => ({
@@ -79,6 +87,8 @@ export class ResidentSource {
       specialNeeds: this.cipher.decryptNullable(r.special_needs_enc),
       ageGroup: r.age_group,
       hazardMask: Number(r.hazard_mask),
+      isAparatur: Boolean(r.aparatur),
+      isOps: Boolean(r.ops),
     }));
   }
 }

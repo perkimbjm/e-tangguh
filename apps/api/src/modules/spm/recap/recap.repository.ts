@@ -1,9 +1,9 @@
-import { type CellDefinition, type RecapDrillRow, type RecapKelurahan, variationLabel } from '@etangguh/shared';
+import { type CellDefinition, POSITION_LABEL, type OfficerPosition, type RecapDrillRow, type RecapKelurahan, variationLabel } from '@etangguh/shared';
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { DbService } from '../../../db/db.module';
 import { maskId16 } from '../../persons/nik';
-import { predicateSql, residentAggregate, residentBase, zoneBase } from './recap-query.builder';
+import { officerBase, officerPredicateSql, predicateSql, residentAggregate, residentBase, zoneBase } from './recap-query.builder';
 
 const CHUNK = 250;
 
@@ -52,11 +52,31 @@ export class RecapRepository {
         WHERE ${zoneBase(fiscalYearId, scope)} AND ${predicateSql(c.predicate, 'z')}`);
       out.set(`${c.rowKey}|${c.colKey}`, Number(row?.n ?? 0));
     }
+    const officer = cells.filter((c) => c.source === 'officer');
+    for (let i = 0; i < officer.length; i += CHUNK) {
+      const part = officer.slice(i, i + CHUNK);
+      const cols = sql.join(
+        part.map((c, j) => sql`count(*) FILTER (WHERE ${officerPredicateSql(c.predicate, fiscalYearId)}) AS ${sql.raw(`c${j}`)}`),
+        sql`, `,
+      );
+      const [row] = await this.rows<Record<string, string>>(
+        sql`SELECT ${cols} FROM officer_records o WHERE ${officerBase(fiscalYearId, scope)}`,
+      );
+      part.forEach((c, j) => out.set(`${c.rowKey}|${c.colKey}`, Number(row?.[`c${j}`] ?? 0)));
+    }
     return out;
   }
 
   /** Baris penyusun satu sel. NIK/KK hanya 4 digit terakhir. */
   async drill(fiscalYearId: string, scope: string | null, cell: CellDefinition): Promise<RecapDrillRow[]> {
+    if (cell.source === 'officer') {
+      const rows = await this.rows<{ id: string; full_name: string; position: OfficerPosition; kel: string | null }>(sql`
+        SELECT o.id, p.full_name, o.position, k.name AS kel
+        FROM officer_records o JOIN persons p ON p.id = o.person_id LEFT JOIN regions k ON k.id = o.duty_kelurahan_id
+        WHERE ${officerBase(fiscalYearId, scope)} AND ${officerPredicateSql(cell.predicate, fiscalYearId)}
+        ORDER BY k.name, p.full_name, o.id`);
+      return rows.map((r) => ({ kind: 'petugas', id: r.id, fullName: r.full_name, position: POSITION_LABEL[r.position], kelurahanName: r.kel }));
+    }
     const where = sql`${residentBase(fiscalYearId, scope)} AND ${predicateSql(cell.predicate, 'r')}`;
     if (cell.source === 'hazard_zone') {
       const rows = await this.rows<{ id: string; name: string }>(sql`

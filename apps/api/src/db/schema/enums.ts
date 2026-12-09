@@ -20,3 +20,13 @@ export const approvalStatusEnum = pgEnum('approval_status', ['menunggu', 'disetu
 export const importStatusEnum = pgEnum('import_status', ['divalidasi', 'dikonfirmasi', 'dibatalkan']);
 export const importOutcomeEnum = pgEnum('import_outcome', ['baru', 'berubah', 'sama', 'ditolak']);
 export const correctionStatusEnum = pgEnum('correction_status', ['diajukan', 'diterima', 'ditolak']);
+export const officerPositionEnum = pgEnum('officer_position', [
+  'kasi_trantibumlinmas',
+  'babinsa',
+  'bhabinkamtibmas',
+  'linmas',
+  'relawan',
+  'lainnya',
+]);
+export const employmentStatusEnum = pgEnum('employment_status', ['pns', 'tni', 'polri', 'satlinmas', 'kontrak', 'non_aparatur']);
+export const postTypeEnum = pgEnum('post_type', ['posko', 'pos_lapangan']);

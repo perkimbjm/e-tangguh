@@ -67,7 +67,8 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
     entries: 'emit',
   });
   const expected = expectedNumbering(form);
-  const lastCol = Math.max(...form.columns.map((c) => columnIndex(c.letter)));
+  // Kunci data mentah = NOMOR kolom formulir, bukan indeks huruf Excel (5.A.5 melompati kolom V).
+  const byLetter = new Map(form.columns.map((c) => [columnIndex(c.letter), c.number]));
   let sheetIndex = 0;
   let found = false;
   let writtenYear: number | null = null;
@@ -110,10 +111,11 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
         const raw: RawRow = {};
         let hasValue = false;
         for (const [col, v] of vals) {
-          if (col > lastCol) continue;
-          raw[col] = v;
+          const num = byLetter.get(col);
+          if (num === undefined) continue;
+          raw[num] = v;
           // Kolom 1 (nomor urut) saja tidak dihitung sebagai baris berisi.
-          if (col > 1) hasValue = true;
+          if (num > 1) hasValue = true;
         }
         if (!hasValue) continue;
         rows.push({ rowNumber: row.number, raw });

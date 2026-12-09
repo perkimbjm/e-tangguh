@@ -14,3 +14,5 @@ export * from './spm/residents-api';
 export * from './spm/imports-api';
 export * from './spm/forms';
 export * from './spm/recap';
+export * from './spm/officers-api';
+export * from './spm/validation/officer-row';

@@ -4,7 +4,7 @@ import { type SQL, sql } from 'drizzle-orm';
 /**
  * Menerjemahkan predikat sel menjadi klausa SQL. Klausa yang SAMA dipakai untuk agregat dan
  * untuk penelusuran baris, sehingga jumlah baris penelusuran = nilai sel.
- * Alias: `r` = resident_records, `z` = hazard_zones.
+ * Alias: `r` = resident_records, `z` = hazard_zones, `o` = officer_records.
  */
 
 /** Syarat dasar setiap rekap warga: tahun, sudah disetujui, aktif, dan cakupan kelurahan. */
@@ -59,4 +59,39 @@ export function residentAggregate(cell: CellDefinition): SQL {
     default:
       throw new Error(`Ukuran ${cell.measure} bukan ukuran warga`);
   }
+}
+
+/** Syarat dasar rekap petugas: tahun dan cakupan kelurahan tugas. */
+export function officerBase(fiscalYearId: string, scopeKelurahanId: string | null): SQL {
+  return sql.join(
+    [sql`o.fiscal_year_id = ${fiscalYearId}`, ...(scopeKelurahanId ? [sql`o.duty_kelurahan_id = ${scopeKelurahanId}`] : [])],
+    sql` AND `,
+  );
+}
+
+const ROLE_SQL: Record<string, SQL> = {
+  trc_pdb: sql`o.is_trc_pdb`,
+  trc_klb: sql`o.is_trc_klb`,
+  ppe: sql`o.is_ppe`,
+  operasi: sql`o.is_ops`,
+  any: sql`(o.is_trc_pdb OR o.is_trc_klb OR o.is_ppe OR o.is_ops)`,
+  relawan: sql`o.position = 'relawan'`,
+};
+
+/** Predikat sel petugas → klausa. */
+export function officerPredicateSql(p: RecapPredicate, fiscalYearId: string): SQL {
+  const parts: SQL[] = [];
+  if (p.kelurahanId) parts.push(sql`o.duty_kelurahan_id = ${p.kelurahanId}`);
+  if (p.kecamatanId) parts.push(sql`o.duty_kelurahan_id IN (SELECT id FROM regions WHERE parent_id = ${p.kecamatanId})`);
+  if (p.hazardBit !== undefined) parts.push(sql`(o.hazard_mask & ${1 << p.hazardBit}) <> 0`);
+  if (p.inZone) {
+    parts.push(sql`o.duty_kelurahan_id IN (SELECT kelurahan_id FROM hazard_zones WHERE fiscal_year_id = ${fiscalYearId})`);
+  }
+  if (p.officerTag) {
+    const [kind, value] = p.officerTag.split(':') as [string, string];
+    if (kind === 'employment') parts.push(sql`o.employment_status = ${value}`);
+    else if (kind === 'role' && ROLE_SQL[value]) parts.push(ROLE_SQL[value]);
+    else throw new Error(`Penanda petugas tidak dikenal: ${p.officerTag}`);
+  }
+  return parts.length ? sql.join(parts, sql` AND `) : sql`TRUE`;
 }

@@ -50,6 +50,20 @@
       "when": 1796827350942,
       "tag": "0006_spm_residents_year_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796836804937,
+      "tag": "0007_spm_officers",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796836805788,
+      "tag": "0008_spm_officers_year_lock",
+      "breakpoints": true
     }
   ]
 }

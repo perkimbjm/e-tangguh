@@ -6,7 +6,7 @@
 export const RECAP_FORMS = ['5.A.3', '5.A.4', '5.A.6'] as const;
 export type RecapFormCode = (typeof RECAP_FORMS)[number];
 
-/** `officer` = petugas/aparatur (US3); belum tersedia sampai tabel `officer_records` ada. */
+/** `officer` = petugas/aparatur dari `officer_records` (US3). */
 export type RecapSource = 'resident' | 'hazard_zone' | 'officer';
 
 /**
@@ -29,8 +29,10 @@ export interface RecapPredicate {
   hasSpecialNeeds?: boolean;
   /** Kelompok umur selain dewasa (balita, anak, lansia). */
   vulnerableAge?: boolean;
-  /** Penanda petugas (US3), mis. `employment:pns`, `role:trc_pdb`. */
+  /** Penanda petugas (US3), mis. `employment:pns`, `role:trc_pdb`, `role:any`. */
   officerTag?: string;
+  /** Petugas yang kelurahan tugasnya memiliki kawasan rawan pada tahun itu (Form 5.A.4). */
+  inZone?: boolean;
 }
 
 export interface CellDefinition {
@@ -109,7 +111,8 @@ export interface RecapTable {
 export type RecapDrillRow =
   | { kind: 'warga'; id: string; fullName: string; nikMasked: string | null; kelurahanName: string; rw: string; rt: string }
   | { kind: 'keluarga'; familyId: string; kkMasked: string; headName: string | null; members: number; variation: string | null }
-  | { kind: 'kelurahan'; id: string; name: string };
+  | { kind: 'kelurahan'; id: string; name: string }
+  | { kind: 'petugas'; id: string; fullName: string; position: string; kelurahanName: string | null };
 
 export interface RecapDrilldown {
   cellKey: string;

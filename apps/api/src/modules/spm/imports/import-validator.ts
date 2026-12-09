@@ -17,6 +17,7 @@ import type { FiscalYearRow, ResidentRecordRow } from '../../../db/schema';
 import { HazardZonesRepository, matchZone } from '../hazard-zones/hazard-zones.repository';
 import { ResidentsRepository } from '../residents/residents.repository';
 import { type RegionResolution, RegionMatcher, spellingKey } from './region-matcher';
+import type { OfficerImportRow } from '../officers/officer-import';
 import type { SheetRow } from './xlsx-reader';
 
 export type ResidentImportRow = ResidentRowNormalized & { kelurahanId: string; hazardZoneId: string; zoneMask: number };
@@ -24,7 +25,7 @@ export type HazardImportRow = HazardRowNormalized & { kelurahanId: string };
 
 export interface ValidatedRow {
   rowNumber: number;
-  normalized: ResidentImportRow | HazardImportRow | null;
+  normalized: ResidentImportRow | HazardImportRow | OfficerImportRow | null;
   errors: RowError[];
   warnings: string[];
   outcome: ImportOutcome;
@@ -34,7 +35,7 @@ export interface ValidatedRow {
 export interface ValidationContext {
   fy: FiscalYearRow;
   user: SessionUser;
-  formCode: '5.A.1' | '5.A.2';
+  formCode: '5.A.1' | '5.A.2' | '5.A.5';
   today: string;
 }
 

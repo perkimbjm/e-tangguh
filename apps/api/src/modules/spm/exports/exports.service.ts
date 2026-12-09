@@ -19,6 +19,7 @@ import type { ExportSheet, ReportMeta } from './export-types';
 import { writePdf } from './pdf-writer';
 import { form5A1Sheet } from './providers/form-5a1.provider';
 import { form5A2Sheet } from './providers/form-5a2.provider';
+import { OfficerSource } from './providers/form-5a5.provider';
 import { recapSheet } from './providers/recap.provider';
 import { ResidentSource } from './providers/resident-source';
 import { writeXlsx } from './xlsx-writer';
@@ -41,6 +42,7 @@ export class ExportsService {
     private readonly recap: RecapService,
     private readonly recapRepo: RecapRepository,
     private readonly dbs: DbService,
+    private readonly officers: OfficerSource,
   ) {}
 
   /** Wilayah kepala laporan dari `app_settings.report_region`, bawaan Kota Banjarmasin. */
@@ -60,6 +62,7 @@ export class ExportsService {
     if ((RECAP_FORMS as readonly string[]).includes(formCode)) {
       return recapSheet(await this.recap.table(user, year, formCode as RecapFormCode, scope ?? undefined));
     }
+    if (formCode === '5.A.5') return this.officers.sheet(fy);
     const rows = await this.residents.list(fy.id, scope);
     if (formCode === '5.A.1') return form5A1Sheet(rows);
     return form5A2Sheet(rows, await this.recapRepo.variations(fy.id, null));

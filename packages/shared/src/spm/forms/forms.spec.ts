@@ -12,6 +12,7 @@ describe('definisi formulir = rujukan kepala resmi', () => {
     ['5.A.2', '5a2'],
     ['5.A.3', '5a3'],
     ['5.A.4', '5a4'],
+    ['5.A.5', '5a5'],
     ['5.A.6', '5a6'],
   ])('%s', (code, f) => {
     const r = ref(f);

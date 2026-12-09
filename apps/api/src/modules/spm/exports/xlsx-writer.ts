@@ -1,3 +1,4 @@
+import { columnIndex } from '@etangguh/shared';
 import ExcelJS from 'exceljs';
 import { cellText, type ExportSheet, headerLayout, META_ROWS, metaLines, type ReportMeta, splitAddress, titleText } from './export-types';
 
@@ -45,7 +46,7 @@ export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: Rep
   }
   for (let r = 1 + META_ROWS + 1; r < firstDataRow; r++) {
     const row = ws.getRow(r);
-    for (let c = 1; c <= ncol; c++) {
+    for (let c = 1; c <= columnIndex(lastCol); c++) {
       const cell = row.getCell(c);
       cell.font = { bold: true };
       cell.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' };
@@ -56,7 +57,8 @@ export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: Rep
   sheet.rows.forEach((values, i) => {
     const row = ws.getRow(firstDataRow + i);
     for (let c = 0; c < ncol; c++) {
-      const cell = row.getCell(c + 1);
+      // Tulis menurut huruf kolom rujukan (kolom dapat melompati huruf, mis. 5.A.5 tanpa kolom V).
+      const cell = row.getCell(form.columns[c]!.letter);
       const v = values[c] ?? null;
       cell.value = cellText(v);
       cell.border = THIN;
@@ -68,7 +70,7 @@ export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: Rep
   for (const note of sheet.notes) ws.getCell(`A${r++}`).value = `Catatan: ${note}`;
 
   form.columns.forEach((c) => {
-    ws.getColumn(c.letter).width = c.key === 'address' ? 32 : ['nik', 'kk'].includes(c.key) ? 20 : c.key.startsWith('hz_') ? 9 : 16;
+    ws.getColumn(c.letter).width = c.key === 'address' ? 32 : ['nik', 'kk'].includes(c.key) ? 20 : c.key.startsWith('hz_') || c.key.startsWith('st_') ? 9 : 16;
   });
   ws.views = [{ state: 'frozen', ySplit: firstDataRow - 1 }];
   ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };

@@ -14,6 +14,7 @@ import { DbService } from '../../../db/db.module';
 import { type FiscalYearRow, type ImportBatchRow, users } from '../../../db/schema';
 import { RegionsRepository } from '../../regions/regions.repository';
 import { FiscalYearsService } from '../fiscal-years/fiscal-years.service';
+import { OfficerImport } from '../officers/officer-import';
 import { ImportValidator, type ValidatedRow } from './import-validator';
 import { ImportsRepository } from './imports.repository';
 import { ResidentImportWriter } from './resident-import.writer';
@@ -46,9 +47,19 @@ export class ImportsService {
     private readonly validator: ImportValidator,
     private readonly writer: ResidentImportWriter,
     private readonly regions: RegionsRepository,
+    private readonly officers: OfficerImport,
   ) {}
 
+  /** Validasi sesuai formulir: 5.A.5 → petugas, lainnya → warga. */
+  private runValidation(fy: FiscalYearRow, user: SessionUser, formCode: ImportFormCode, rows: SheetRow[], choices: ImportBatchRow['regionChoices']) {
+    if (formCode === '5.A.5') return this.officers.validate(fy, todayWita(), rows, choices);
+    return this.validator.validate({ fy, user, formCode, today: todayWita() }, rows, choices);
+  }
+
   async upload(user: SessionUser, year: number, formCode: ImportFormCode, buffer: Buffer, sheetName?: string): Promise<ImportPreview> {
+    if (formCode === '5.A.5' && !BPBD.includes(user.role)) {
+      throw Errors.forbidden('Form 5.A.5 (daftar petugas) hanya dapat diimpor oleh BPBD');
+    }
     const fy = await this.years.assertWritable(year);
     const form = FORM_DEFINITIONS[formCode]!;
     const sha = createHash('sha256').update(buffer).digest();
@@ -116,12 +127,10 @@ export class ImportsService {
       }
       const uploader = await this.uploader(batch.uploadedBy);
       const rows = await this.rawRows(batch.id);
-      const { results } = await this.validator.validate(
-        { fy, user: uploader, formCode: batch.formCode as ImportFormCode, today: todayWita() },
-        rows,
-        batch.regionChoices,
-      );
-      await this.writer.write(uploader, fy, batch, results);
+      const formCode = batch.formCode as ImportFormCode;
+      const { results } = await this.runValidation(fy, uploader, formCode, rows, batch.regionChoices);
+      if (formCode === '5.A.5') await this.officers.write(uploader, fy, batch, results);
+      else await this.writer.write(uploader, fy, batch, results);
       await this.repo.saveResults(batch.id, results);
       const done = await this.repo.updateBatch(batch.id, { ...counts(results), status: 'dikonfirmasi', confirmedAt: new Date() });
       await this.repo.scrubBatch(batch.id);
@@ -167,8 +176,10 @@ export class ImportsService {
 
   private async revalidate(fy: FiscalYearRow, batch: ImportBatchRow, rows?: SheetRow[]): Promise<ImportBatchRow> {
     const uploader = await this.uploader(batch.uploadedBy);
-    const { results, choices } = await this.validator.validate(
-      { fy, user: uploader, formCode: batch.formCode as ImportFormCode, today: todayWita() },
+    const { results, choices } = await this.runValidation(
+      fy,
+      uploader,
+      batch.formCode as ImportFormCode,
       rows ?? (await this.rawRows(batch.id)),
       batch.regionChoices,
     );

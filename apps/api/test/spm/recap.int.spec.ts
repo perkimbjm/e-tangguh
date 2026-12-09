@@ -59,12 +59,12 @@ describe('rekap 5.A.3, 5.A.4, 5.A.6 (US2)', () => {
     const B = `kel:${kelB.id}`;
     expect([cell(a4, A, 'jiwa'), cell(a4, A, 'kk'), cell(a4, A, 'kk_miskin'), cell(a4, A, 'abk'), cell(a4, A, 'rentan')]).toEqual([3, 1, 1, 1, 1]);
     expect([cell(a4, B, 'jiwa'), cell(a4, B, 'kk'), cell(a4, B, 'kk_miskin'), cell(a4, B, 'rentan')]).toEqual([2, 1, 0, 1]);
-    expect(cell(a4, A, 'pns')).toBeNull();
+    expect(cell(a4, A, 'pns')).toBe(0); // belum ada petugas pada tahun ini
 
     const a6 = await table('5.A.6');
     expect([cell(a6, 'hz:banjir', 'jiwa'), cell(a6, 'hz:banjir', 'kk'), cell(a6, 'hz:banjir', 'desa')]).toEqual([5, 2, 2]);
     expect([cell(a6, 'hz:angin_topan', 'jiwa'), cell(a6, 'hz:angin_topan', 'kk'), cell(a6, 'hz:angin_topan', 'desa')]).toEqual([2, 1, 1]);
-    expect(cell(a6, 'hz:banjir', 'wajib_latih')).toBeNull(); // kolom 10 menunggu modul petugas
+    expect(cell(a6, 'hz:banjir', 'wajib_latih')).toBe(2); // kolom 4 (2 KK) + kolom 10 (0 petugas)
 
     const a3 = await table('5.A.3');
     expect(a3.columns.filter((c) => c.key.endsWith('_jenis'))).toHaveLength(2);
@@ -93,13 +93,14 @@ describe('rekap 5.A.3, 5.A.4, 5.A.6 (US2)', () => {
     expect(rows[0].n).toBe(checked);
   }, 120_000);
 
-  it('pendata hanya melihat kelurahannya; sel petugas belum tersedia', async () => {
+  it('pendata hanya melihat kelurahannya; sel petugas dapat ditelusuri', async () => {
     const pendata = await loginAs(app, pool, 'pendata_kelurahan', kelB.id);
     const t = (await pendata.agent.get(`/api/v1/spm/${YEAR}/recap/5.A.4`).expect(200)).body as RecapTable;
     expect(t.rows.filter((r) => r.kind === 'kelurahan').map((r) => r.key)).toEqual([`kel:${kelB.id}`]);
     const pns = t.rows[0]!.cells.pns!;
     const d = (await pendata.agent.get(`/api/v1/spm/${YEAR}/recap/5.A.4/cells/${pns.cellKey}/rows`).expect(200)).body as RecapDrilldown;
-    expect(d.available).toBe(false);
+    expect(d.available).toBe(true);
+    expect(d.rows).toHaveLength(0);
     const a4op = await table('5.A.4');
     const otherCell = a4op.rows.find((r) => r.key === `kel:${kelA.id}`)!.cells.jiwa!.cellKey;
     expect((await pendata.agent.get(`/api/v1/spm/${YEAR}/recap/5.A.4/cells/${otherCell}/rows`)).status).toBe(404);

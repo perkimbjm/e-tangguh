@@ -61,20 +61,17 @@ export class RecapService {
     const row = layout.rows.find((r) => r.key === cell.rowKey)!;
     const where = Object.values(row.labels).filter(Boolean).join(' · ');
     const description = `${MEASURE_LABEL[cell.measure]} — ${where}`;
-    if (cell.source === 'officer') {
-      return { cellKey, value: null, available: false, description: `${description}. Menunggu modul petugas/aparatur.`, rows: [] };
-    }
     const rows = await this.repo.drill(fy.id, scope, cell);
     return { cellKey, value: rows.length, available: true, description, rows };
   }
 }
 
-/** Menggabungkan tata letak dan nilai; sel petugas null (belum tersedia); sel turunan dijumlah. */
+/** Menggabungkan tata letak dan nilai; sel turunan dijumlah (null bila ada penyusun null). */
 export function assemble(layout: RecapLayout, values: Map<string, number>): RecapTable['rows'] {
   return layout.rows.map((row) => {
     const cells: RecapTable['rows'][number]['cells'] = {};
     for (const c of layout.cells.filter((x) => x.rowKey === row.key)) {
-      const value = c.source === 'officer' ? null : (values.get(`${c.rowKey}|${c.colKey}`) ?? 0);
+      const value = values.get(`${c.rowKey}|${c.colKey}`) ?? 0;
       cells[c.colKey] = { cellKey: encodeCellKey(layout.formCode, row.key, c.colKey), value };
     }
     for (const s of layout.sums) {

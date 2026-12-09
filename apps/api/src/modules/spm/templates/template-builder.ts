@@ -8,6 +8,8 @@ const LISTS: Record<string, string> = {
   hasSpecialNeeds: '"ya,tidak"',
 };
 const ID_KEYS = new Set(['nik', 'kk']);
+const CHECK_KEYS = new Set(['isTrcKlb', 'isTrcPdb', 'isPpe', 'posko', 'posLapangan']);
+const isCheck = (key: string) => key.startsWith('hz_') || key.startsWith('st_') || CHECK_KEYS.has(key);
 
 /** `dataValidations.add(range, …)` ada di ExcelJS 4 tetapi tidak dideklarasikan pada tipe Worksheet. */
 function validations(ws: ExcelJS.Worksheet): { add(range: string, v: ExcelJS.DataValidation): void } {
@@ -40,7 +42,7 @@ export async function buildTemplate(form: FormDefinition, ref: TemplateRef): Pro
   const last = form.headerLastRow + DATA_ROWS;
   for (const col of form.columns) {
     const c = ws.getColumn(col.letter);
-    c.width = col.key === 'address' ? 32 : ID_KEYS.has(col.key) ? 20 : col.key.startsWith('hz_') ? 9 : 16;
+    c.width = col.key === 'address' ? 32 : ID_KEYS.has(col.key) ? 20 : isCheck(col.key) ? 9 : 16;
     if (!col.input) continue;
     const range = `${col.letter}${first}:${col.letter}${last}`;
     if (ID_KEYS.has(col.key)) {
@@ -55,7 +57,7 @@ export async function buildTemplate(form: FormDefinition, ref: TemplateRef): Pro
         errorTitle: 'Periksa digit',
         error: 'NIK/KK harus 16 digit. Jika warga tidak memiliki NIK, tulis alasannya (tanpa angka).',
       });
-    } else if (LISTS[col.key] || col.key.startsWith('hz_')) {
+    } else if (LISTS[col.key] || isCheck(col.key)) {
       validations(ws).add(range, {
         type: 'list',
         allowBlank: true,
