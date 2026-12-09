@@ -49,6 +49,12 @@ export function AppLayout() {
                     Persetujuan
                   </NavLink>
                 )}
+                <NavLink to="/spm/rekap" className={navCls}>
+                  Rekap
+                </NavLink>
+                <NavLink to="/spm/ekspor" className={navCls}>
+                  Ekspor
+                </NavLink>
                 <NavLink to="/spm/kelengkapan" className={navCls}>
                   Kelengkapan
                 </NavLink>

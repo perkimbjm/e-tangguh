@@ -44,6 +44,8 @@ export const router = createBrowserRouter([
         path: 'spm/kelengkapan',
         element: page(() => named(import('../features/spm/residents/CompletenessPage'), 'CompletenessPage'), SPM),
       },
+      { path: 'spm/rekap', element: page(() => named(import('../features/spm/recap/RecapPage'), 'RecapPage'), SPM) },
+      { path: 'spm/ekspor', element: page(() => named(import('../features/spm/exports/ExportsPage'), 'ExportsPage'), SPM) },
       {
         path: 'spm/kawasan',
         element: page(() => named(import('../features/spm/hazard-zones/HazardZonesPage'), 'HazardZonesPage'), SPM),

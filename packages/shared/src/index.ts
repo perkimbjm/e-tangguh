@@ -13,3 +13,4 @@ export * from './spm/validation/resident-row';
 export * from './spm/residents-api';
 export * from './spm/imports-api';
 export * from './spm/forms';
+export * from './spm/recap';
