@@ -18,3 +18,4 @@ export * from './spm/officers-api';
 export * from './spm/validation/officer-row';
 export * from './spm/emergency-status';
 export * from './spm/events-api';
+export * from './spm/inventory-api';

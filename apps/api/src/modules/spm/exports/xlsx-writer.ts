@@ -1,6 +1,15 @@
 import { columnIndex } from '@etangguh/shared';
 import ExcelJS from 'exceljs';
-import { cellText, type ExportSheet, headerLayout, META_ROWS, metaLines, type ReportMeta, splitAddress, titleText } from './export-types';
+import {
+  cellText,
+  type ExportSheet,
+  headerLayout,
+  META_ROWS,
+  metaLines,
+  type ReportMeta,
+  splitAddress,
+  titleText,
+} from './export-types';
 
 const THIN: Partial<ExcelJS.Borders> = {
   top: { style: 'thin' },
@@ -20,7 +29,11 @@ function shiftRange(range: string, shift: number): string {
 }
 
 /** Menambahkan satu lembar formulir ke buku kerja sesuai `FormDefinition` (kepala resmi). */
-export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: ReportMeta): ExcelJS.Worksheet {
+export function addFormSheet(
+  wb: ExcelJS.Workbook,
+  sheet: ExportSheet,
+  meta: ReportMeta,
+): ExcelJS.Worksheet {
   const { form } = sheet;
   const ws = wb.addWorksheet((sheet.sheetName ?? form.sheetName).slice(0, 31));
   const ncol = form.columns.length;
@@ -70,10 +83,23 @@ export function addFormSheet(wb: ExcelJS.Workbook, sheet: ExportSheet, meta: Rep
   for (const note of sheet.notes) ws.getCell(`A${r++}`).value = `Catatan: ${note}`;
 
   form.columns.forEach((c) => {
-    ws.getColumn(c.letter).width = c.key === 'address' ? 32 : ['nik', 'kk'].includes(c.key) ? 20 : c.key.startsWith('hz_') || c.key.startsWith('st_') ? 9 : 16;
+    ws.getColumn(c.letter).width =
+      c.key === 'address'
+        ? 32
+        : ['nik', 'kk'].includes(c.key)
+          ? 20
+          : c.key.startsWith('hz_') || c.key.startsWith('st_')
+            ? 9
+            : 16;
   });
   ws.views = [{ state: 'frozen', ySplit: firstDataRow - 1 }];
-  ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  ws.pageSetup = {
+    orientation: 'landscape',
+    paperSize: 9,
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+  };
   return ws;
 }
 

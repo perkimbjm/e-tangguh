@@ -28,7 +28,12 @@ export const META_ROWS = 3;
  * lalu kepala tabel rujukan digeser `shift` baris. Bila rujukan memuat judul di A1, judul itu
  * tetap di A1 (beserta sel gabungnya) dan hanya baris tabel yang digeser.
  */
-export function headerLayout(form: FormDefinition): { titled: boolean; tableTop: number; shift: number; firstDataRow: number } {
+export function headerLayout(form: FormDefinition): {
+  titled: boolean;
+  tableTop: number;
+  shift: number;
+  firstDataRow: number;
+} {
   const titled = hasTitleRow(form);
   const tableTop = titled ? 2 : 1;
   const shift = 1 + META_ROWS + 1 - tableTop;
@@ -41,7 +46,11 @@ export function titleText(form: FormDefinition, suffix?: string): string {
 }
 
 export function metaLines(meta: ReportMeta): string[] {
-  return [`PROVINSI : ${meta.provinsi}`, `KABUPATEN/KOTA : ${meta.kabupatenKota}`, `TAHUN ANGGARAN : ${meta.year}`];
+  return [
+    `PROVINSI : ${meta.provinsi}`,
+    `KABUPATEN/KOTA : ${meta.kabupatenKota}`,
+    `TAHUN ANGGARAN : ${meta.year}`,
+  ];
 }
 
 const ADDR = /^([A-Z]+)(\d+)$/;

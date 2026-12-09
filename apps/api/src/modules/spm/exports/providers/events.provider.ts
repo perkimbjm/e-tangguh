@@ -1,4 +1,12 @@
-import { emergencyStatus, EMPLOYMENT_STATUSES, form5A9, form5A10, form5A11, form5A12, type FormDefinition } from '@etangguh/shared';
+import {
+  emergencyStatus,
+  EMPLOYMENT_STATUSES,
+  form5A9,
+  form5A10,
+  form5A11,
+  form5A12,
+  type FormDefinition,
+} from '@etangguh/shared';
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { FieldCipher } from '../../../../crypto/field-cipher';
@@ -8,8 +16,18 @@ import { computeAgeGroup } from '../../residents/residents.service';
 import type { CellOut, ExportSheet } from '../export-types';
 
 const WITA = 'Asia/Makassar';
-const dateIntl = new Intl.DateTimeFormat('en-GB', { timeZone: WITA, day: '2-digit', month: '2-digit', year: 'numeric' });
-const timeIntl = new Intl.DateTimeFormat('en-GB', { timeZone: WITA, hour: '2-digit', minute: '2-digit', hour12: false });
+const dateIntl = new Intl.DateTimeFormat('en-GB', {
+  timeZone: WITA,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+const timeIntl = new Intl.DateTimeFormat('en-GB', {
+  timeZone: WITA,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
 // Driver dapat mengembalikan timestamptz sebagai Date atau string: normalkan dulu.
 const dateFmt = { format: (d: Date | string) => dateIntl.format(new Date(d)) };
 const timeFmt = { format: (d: Date | string) => timeIntl.format(new Date(d)) };
@@ -21,7 +39,8 @@ function ddmmyyyy(iso: string | null): string {
   return `${d}/${m}/${y}`;
 }
 const yesNo = (v: boolean | null, yes: string, no: string) => (v === null ? '' : v ? yes : no);
-const capital = (s: string | null) => (!s || s === 'dewasa' ? '' : s.charAt(0).toUpperCase() + s.slice(1));
+const capital = (s: string | null) =>
+  !s || s === 'dewasa' ? '' : s.charAt(0).toUpperCase() + s.slice(1);
 
 interface EventRow {
   id: string;
@@ -82,19 +101,35 @@ export class EventsExportSource {
     if (formCode === '5.A.12') return [await this.form5A12(fy)];
     const events = await this.events(fy, eventId);
     const form = formCode === '5.A.9' ? form5A9 : formCode === '5.A.10' ? form5A10 : form5A11;
-    if (events.length === 0) return [{ form, rows: [], notes: ['Nihil: tidak ada kejadian bencana pada tahun anggaran ini.'] }];
+    if (events.length === 0)
+      return [
+        { form, rows: [], notes: ['Nihil: tidak ada kejadian bencana pada tahun anggaran ini.'] },
+      ];
     const out: ExportSheet[] = [];
     for (const [i, e] of events.entries()) {
-      const rows = formCode === '5.A.9' ? await this.rows5A9(fy, e.id) : formCode === '5.A.10' ? await this.rows5A10(fy, e.id) : await this.rows5A11(fy, e.id);
+      const rows =
+        formCode === '5.A.9'
+          ? await this.rows5A9(fy, e.id)
+          : formCode === '5.A.10'
+            ? await this.rows5A10(fy, e.id)
+            : await this.rows5A11(fy, e.id);
       out.push(this.eventSheet(form, e, rows, i, formCode === '5.A.10'));
     }
     return out;
   }
 
-  private eventSheet(form: FormDefinition, e: EventRow, rows: CellOut[][], i: number, withDisplacedNote: boolean): ExportSheet {
+  private eventSheet(
+    form: FormDefinition,
+    e: EventRow,
+    rows: CellOut[][],
+    i: number,
+    withDisplacedNote: boolean,
+  ): ExportSheet {
     const notes = rows.length ? [] : ['Nihil.'];
     if (withDisplacedNote) {
-      notes.push('Status pengungsi tidak memiliki kolom tersendiri pada kepala formulir; dicatat di sistem dan perlu konfirmasi BPBD.');
+      notes.push(
+        'Status pengungsi tidak memiliki kolom tersendiri pada kepala formulir; dicatat di sistem dan perlu konfirmasi BPBD.',
+      );
     }
     return {
       form,
@@ -133,7 +168,18 @@ export class EventsExportSource {
   }
 
   private async rows5A10(fy: FiscalYearRow, eventId: string): Promise<CellOut[][]> {
-    const raw = await this.query<PersonRaw & { kel_r: string | null; kec_r: string | null; status: string; employment_status: string | null; is_trc_klb: boolean | null; is_trc_pdb: boolean | null; is_ppe: boolean | null; is_ops: boolean | null }>(sql`
+    const raw = await this.query<
+      PersonRaw & {
+        kel_r: string | null;
+        kec_r: string | null;
+        status: string;
+        employment_status: string | null;
+        is_trc_klb: boolean | null;
+        is_trc_pdb: boolean | null;
+        is_ppe: boolean | null;
+        is_ops: boolean | null;
+      }
+    >(sql`
       SELECT ${PERSON_COLS}, fr.kk_enc, a.status, o.employment_status, o.is_trc_klb, o.is_trc_pdb, o.is_ppe, o.is_ops
       FROM affected_persons a JOIN persons p ON p.id = a.person_id ${RESIDENT_JOIN(sql`a.person_id`, sql`a.fiscal_year_id`)}
         LEFT JOIN officer_records o ON o.person_id = a.person_id AND o.fiscal_year_id = a.fiscal_year_id
@@ -158,7 +204,21 @@ export class EventsExportSource {
 
   private async rows5A11(fy: FiscalYearRow, eventId: string): Promise<CellOut[][]> {
     const raw = await this.query<
-      PersonRaw & { kel_r: string | null; kec_r: string | null; kel_o: string | null; kec_o: string | null; employment_status: string; certifications: string | null; is_trc_klb: boolean; is_trc_pdb: boolean; is_ppe: boolean; is_ops: boolean; post_type: string | null; post_kec: string | null; post_kel: string | null }
+      PersonRaw & {
+        kel_r: string | null;
+        kec_r: string | null;
+        kel_o: string | null;
+        kec_o: string | null;
+        employment_status: string;
+        certifications: string | null;
+        is_trc_klb: boolean;
+        is_trc_pdb: boolean;
+        is_ppe: boolean;
+        is_ops: boolean;
+        post_type: string | null;
+        post_kec: string | null;
+        post_kel: string | null;
+      }
     >(sql`
       SELECT ${PERSON_COLS}, COALESCE(fr.kk_enc, fo.kk_enc) AS kk_enc, COALESCE(r.address_enc, o.address_enc) AS address_enc,
         COALESCE(r.is_poor, o.is_poor) AS is_poor, COALESCE(r.has_special_needs, o.has_special_needs) AS has_special_needs,
@@ -209,7 +269,9 @@ export class EventsExportSource {
     return {
       form: form5A12,
       rows,
-      notes: rows.length ? ['Waktu dalam WITA. Status darurat ≤ 24 jam dihitung dari waktu laporan diterima.'] : ['Nihil: tidak ada kejadian bencana pada tahun anggaran ini.'],
+      notes: rows.length
+        ? ['Waktu dalam WITA. Status darurat ≤ 24 jam dihitung dari waktu laporan diterima.']
+        : ['Nihil: tidak ada kejadian bencana pada tahun anggaran ini.'],
     };
   }
 }

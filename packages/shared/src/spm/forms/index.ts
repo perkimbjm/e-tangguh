@@ -36,8 +36,8 @@ export function hasTitleRow(form: FormDefinition): boolean {
   return /^FORM\s+5\.A/i.test(form.cells.A1 ?? '');
 }
 
-/** Formulir yang sudah dapat diekspor (US2-US4). */
-export const EXPORT_FORMS = ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.5', '5.A.6', '5.A.9', '5.A.10', '5.A.11', '5.A.12'] as const;
+/** Formulir yang dapat diekspor (US2-US5): seluruh Form 5.A.1-5.A.12. */
+export const EXPORT_FORMS = ['5.A.1', '5.A.2', '5.A.3', '5.A.4', '5.A.5', '5.A.6', '5.A.7', '5.A.8', '5.A.9', '5.A.10', '5.A.11', '5.A.12'] as const;
 
 /** Formulir per kejadian: diekspor satu lembar per kejadian. */
 export const EVENT_FORMS = ['5.A.9', '5.A.10', '5.A.11'] as const;

@@ -21,7 +21,8 @@ function page(load: () => Promise<{ default: ComponentType }>, roles: Role[]): R
   );
 }
 
-const named = <K extends string>(p: Promise<Record<K, ComponentType>>, k: K) => p.then((m) => ({ default: m[k] }));
+const named = <K extends string>(p: Promise<Record<K, ComponentType>>, k: K) =>
+  p.then((m) => ({ default: m[k] }));
 
 export const router = createBrowserRouter([
   { path: '/masuk', element: <LoginPage /> },
@@ -34,24 +35,80 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'spm/warga', element: page(() => named(import('../features/spm/residents/ResidentsPage'), 'ResidentsPage'), SPM) },
-      { path: 'spm/impor', element: page(() => named(import('../features/spm/imports/ImportPage'), 'ImportPage'), SPM) },
+      {
+        path: 'spm/warga',
+        element: page(
+          () => named(import('../features/spm/residents/ResidentsPage'), 'ResidentsPage'),
+          SPM,
+        ),
+      },
+      {
+        path: 'spm/impor',
+        element: page(() => named(import('../features/spm/imports/ImportPage'), 'ImportPage'), SPM),
+      },
       {
         path: 'spm/persetujuan',
-        element: page(() => named(import('../features/spm/residents/ApprovalQueuePage'), 'ApprovalQueuePage'), BPBD),
+        element: page(
+          () => named(import('../features/spm/residents/ApprovalQueuePage'), 'ApprovalQueuePage'),
+          BPBD,
+        ),
       },
       {
         path: 'spm/kelengkapan',
-        element: page(() => named(import('../features/spm/residents/CompletenessPage'), 'CompletenessPage'), SPM),
+        element: page(
+          () => named(import('../features/spm/residents/CompletenessPage'), 'CompletenessPage'),
+          SPM,
+        ),
       },
-      { path: 'spm/petugas', element: page(() => named(import('../features/spm/officers/OfficersPage'), 'OfficersPage'), BPBD) },
-      { path: 'spm/kejadian', element: page(() => named(import('../features/spm/events/EventsPage'), 'EventsPage'), BPBD) },
-      { path: 'spm/kejadian/:id', element: page(() => named(import('../features/spm/events/EventDetailPage'), 'EventDetailPage'), BPBD) },
-      { path: 'spm/rekap', element: page(() => named(import('../features/spm/recap/RecapPage'), 'RecapPage'), SPM) },
-      { path: 'spm/ekspor', element: page(() => named(import('../features/spm/exports/ExportsPage'), 'ExportsPage'), SPM) },
+      {
+        path: 'spm/petugas',
+        element: page(
+          () => named(import('../features/spm/officers/OfficersPage'), 'OfficersPage'),
+          BPBD,
+        ),
+      },
+      {
+        path: 'spm/kejadian',
+        element: page(() => named(import('../features/spm/events/EventsPage'), 'EventsPage'), BPBD),
+      },
+      {
+        path: 'spm/kejadian/:id',
+        element: page(
+          () => named(import('../features/spm/events/EventDetailPage'), 'EventDetailPage'),
+          BPBD,
+        ),
+      },
+      {
+        path: 'spm/peralatan',
+        element: page(
+          () => named(import('../features/spm/inventory/EquipmentPage'), 'EquipmentPage'),
+          BPBD,
+        ),
+      },
+      {
+        path: 'spm/logistik',
+        element: page(
+          () => named(import('../features/spm/inventory/LogisticsPage'), 'LogisticsPage'),
+          BPBD,
+        ),
+      },
+      {
+        path: 'spm/rekap',
+        element: page(() => named(import('../features/spm/recap/RecapPage'), 'RecapPage'), SPM),
+      },
+      {
+        path: 'spm/ekspor',
+        element: page(
+          () => named(import('../features/spm/exports/ExportsPage'), 'ExportsPage'),
+          SPM,
+        ),
+      },
       {
         path: 'spm/kawasan',
-        element: page(() => named(import('../features/spm/hazard-zones/HazardZonesPage'), 'HazardZonesPage'), SPM),
+        element: page(
+          () => named(import('../features/spm/hazard-zones/HazardZonesPage'), 'HazardZonesPage'),
+          SPM,
+        ),
       },
     ],
   },

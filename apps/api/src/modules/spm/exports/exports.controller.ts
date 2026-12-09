@@ -9,12 +9,19 @@ import { Audit } from '../../audit/audit.decorator';
 import { type ExportFile, ExportsService } from './exports.service';
 
 const query = z
-  .object({ format: z.enum(['xlsx', 'pdf']).default('xlsx'), kelurahan: z.string().uuid().optional(), event: z.string().uuid().optional() })
+  .object({
+    format: z.enum(['xlsx', 'pdf']).default('xlsx'),
+    kelurahan: z.string().uuid().optional(),
+    event: z.string().uuid().optional(),
+  })
   .strict();
 
 function send(res: Response, f: ExportFile): StreamableFile {
   res.setHeader('Cache-Control', 'private, no-store');
-  return new StreamableFile(f.body, { type: f.contentType, disposition: `attachment; filename="${f.filename}"` });
+  return new StreamableFile(f.body, {
+    type: f.contentType,
+    disposition: `attachment; filename="${f.filename}"`,
+  });
 }
 
 @Controller('spm/:fy/forms')
@@ -24,7 +31,11 @@ export class ExportsController {
   @Get('export-all')
   @Roles('operator_bpbd', 'admin_bpbd', 'super_admin')
   @Audit('form.export_all', 'form_export')
-  async exportAll(@CurrentUser() user: SessionUser, @Param('fy', ParseIntPipe) fy: number, @Res({ passthrough: true }) res: Response) {
+  async exportAll(
+    @CurrentUser() user: SessionUser,
+    @Param('fy', ParseIntPipe) fy: number,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     return send(res, await this.exports.exportAll(user, fy));
   }
 
@@ -38,6 +49,12 @@ export class ExportsController {
     @Query(new ZodValidationPipe(query)) q: z.infer<typeof query>,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return send(res, await this.exports.exportForm(user, fy, formCode, q.format, { kelurahanId: q.kelurahan, eventId: q.event }));
+    return send(
+      res,
+      await this.exports.exportForm(user, fy, formCode, q.format, {
+        kelurahanId: q.kelurahan,
+        eventId: q.event,
+      }),
+    );
   }
 }

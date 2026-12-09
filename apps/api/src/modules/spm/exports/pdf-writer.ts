@@ -1,6 +1,14 @@
 import { columnIndex } from '@etangguh/shared';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { cellText, type ExportSheet, headerLayout, metaLines, type ReportMeta, splitAddress, titleText } from './export-types';
+import {
+  cellText,
+  type ExportSheet,
+  headerLayout,
+  metaLines,
+  type ReportMeta,
+  splitAddress,
+  titleText,
+} from './export-types';
 
 // pdfmake sisi server: pencetak + huruf Roboto bawaan paket (tanpa unduhan jaringan).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -47,7 +55,8 @@ export function headerBody(sheet: ExportSheet): TableCell[][] {
     const c1 = inRange[inRange.length - 1]!;
     const r0 = s.row - tableTop;
     const r1 = e.row - tableTop;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r !== r0 || c !== c0) grid[r]![c] = {};
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) if (r !== r0 || c !== c0) grid[r]![c] = {};
     Object.assign(grid[r0]![c0] as object, { colSpan: c1 - c0 + 1, rowSpan: r1 - r0 + 1 });
   }
   return grid;
@@ -60,7 +69,19 @@ const CELL_PADDING = 9; // 2 × 4 pt padding + garis
 function weight(key: string): number {
   if (key === 'address') return 3;
   if (key === 'nik' || key === 'kk') return 2.5;
-  if (['headName', 'memberName', 'kelurahan', 'kecamatan', 'jenis', 'birthPlace', 'specialNeeds'].includes(key) || key.endsWith('_jenis')) return 2;
+  if (
+    [
+      'headName',
+      'memberName',
+      'kelurahan',
+      'kecamatan',
+      'jenis',
+      'birthPlace',
+      'specialNeeds',
+    ].includes(key) ||
+    key.endsWith('_jenis')
+  )
+    return 2;
   if (key.startsWith('hz_') || key === 'no' || key === 'gender') return 1;
   return 1.3;
 }
@@ -74,23 +95,40 @@ export function columnWidths(sheet: ExportSheet): number[] {
 }
 
 /** Roboto tidak memuat glyph ✓; PDF memakai "√" (U+221A) yang tersedia. */
-const pdfText = (v: ExportSheet['rows'][number][number]) => (v === true ? '\u221A' : String(cellText(v)));
+const pdfText = (v: ExportSheet['rows'][number][number]) =>
+  v === true ? '\u221A' : String(cellText(v));
 
 export function pdfDefinition(sheets: ExportSheet[], meta: ReportMeta): TDocumentDefinitions {
   const content: Content[] = [];
   sheets.forEach((sheet, i) => {
     const ncol = sheet.form.columns.length;
     const header = headerBody(sheet);
-    const body = sheet.rows.map((r) => Array.from({ length: ncol }, (_, c) => ({ text: pdfText(r[c] ?? null) })));
+    const body = sheet.rows.map((r) =>
+      Array.from({ length: ncol }, (_, c) => ({ text: pdfText(r[c] ?? null) })),
+    );
     content.push(
-      { text: titleText(sheet.form, sheet.titleSuffix), bold: true, fontSize: 10, margin: [0, 0, 0, 4], ...(i > 0 ? { pageBreak: 'before' as const } : {}) },
+      {
+        text: titleText(sheet.form, sheet.titleSuffix),
+        bold: true,
+        fontSize: 10,
+        margin: [0, 0, 0, 4],
+        ...(i > 0 ? { pageBreak: 'before' as const } : {}),
+      },
       ...metaLines(meta).map((t) => ({ text: t, fontSize: 8 })),
       {
         margin: [0, 6, 0, 0],
         fontSize: ncol > 16 ? 5 : 6.5,
-        table: { headerRows: header.length, widths: columnWidths(sheet), body: [...header, ...body] },
+        table: {
+          headerRows: header.length,
+          widths: columnWidths(sheet),
+          body: [...header, ...body],
+        },
       },
-      ...sheet.notes.map((n) => ({ text: `Catatan: ${n}`, fontSize: 7, margin: [0, 4, 0, 0] as [number, number, number, number] })),
+      ...sheet.notes.map((n) => ({
+        text: `Catatan: ${n}`,
+        fontSize: 7,
+        margin: [0, 4, 0, 0] as [number, number, number, number],
+      })),
     );
   });
   return {
@@ -99,7 +137,12 @@ export function pdfDefinition(sheets: ExportSheet[], meta: ReportMeta): TDocumen
     pageMargins: [20, 20, 20, 24],
     defaultStyle: { font: 'Roboto' },
     info: { title: 'Formulir SPM sub-urusan bencana', creator: 'e-Tangguh' },
-    footer: (page, pages) => ({ text: `Halaman ${page} dari ${pages}`, alignment: 'right', fontSize: 7, margin: [0, 4, 20, 0] }),
+    footer: (page, pages) => ({
+      text: `Halaman ${page} dari ${pages}`,
+      alignment: 'right',
+      fontSize: 7,
+      margin: [0, 4, 20, 0],
+    }),
     content,
   };
 }

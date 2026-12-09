@@ -350,13 +350,22 @@ aktif; Form 5.A.9-5.A.12 dapat diekspor.
 
 **Independent Test**: tambah lima peralatan dan lima barang logistik; keduanya dapat diekspor.
 
-- [ ] T110 [P] [US5] Buat skema `equipment` dan `logistics_stock` di `apps/api/src/db/schema/equipment.ts` dan `logistics-stock.ts` dengan CHECK `qty_good + qty_broken ≤ quantity`; migrasi dan pemicu kunci tahun
-- [ ] T111 [US5] Implementasikan modul inventaris di `apps/api/src/modules/spm/inventory/` (`equipment.controller.ts`, `logistics.controller.ts`, `inventory.service.ts`, `inventory.repository.ts`) untuk jalur `/:fy/equipment*` dan `/:fy/logistics*`
-- [ ] T112 [P] [US5] Definisikan Form 5.A.7 dan 5.A.8 di `packages/shared/src/spm/forms/form-5a7.ts`, `form-5a8.ts` dan penyedia ekspor di `apps/api/src/modules/spm/exports/providers/inventory.provider.ts`
-- [ ] T113 [P] [US5] Buat layar inventaris di `apps/web/src/features/spm/inventory/EquipmentPage.tsx`, `LogisticsPage.tsx`, `InventoryForm.tsx`
-- [ ] T114 [P] [US5] Uji integrasi inventaris di `apps/api/test/spm/inventory.int.spec.ts`: jumlah baik + rusak melebihi ketersediaan ditolak
+- [X] T110 [P] [US5] Buat skema `equipment` dan `logistics_stock` di `apps/api/src/db/schema/equipment.ts` dan `logistics-stock.ts` dengan CHECK `qty_good + qty_broken ≤ quantity`; migrasi dan pemicu kunci tahun
+- [X] T111 [US5] Implementasikan modul inventaris di `apps/api/src/modules/spm/inventory/` (`equipment.controller.ts`, `logistics.controller.ts`, `inventory.service.ts`, `inventory.repository.ts`) untuk jalur `/:fy/equipment*` dan `/:fy/logistics*`
+- [X] T112 [P] [US5] Definisikan Form 5.A.7 dan 5.A.8 di `packages/shared/src/spm/forms/form-5a7.ts`, `form-5a8.ts` dan penyedia ekspor di `apps/api/src/modules/spm/exports/providers/inventory.provider.ts`
+- [X] T113 [P] [US5] Buat layar inventaris di `apps/web/src/features/spm/inventory/EquipmentPage.tsx`, `LogisticsPage.tsx`, `InventoryForm.tsx`
+- [X] T114 [P] [US5] Uji integrasi inventaris di `apps/api/test/spm/inventory.int.spec.ts`: jumlah baik + rusak melebihi ketersediaan ditolak
 
 **Checkpoint**: US5 berfungsi
+
+**Catatan implementasi US5 (2026-12-09)**:
+
+- Jumlah disimpan `numeric(14,2)`; aturan baik + rusak ≤ jumlah ditegakkan di skema Zod dan
+  CHECK basis data.
+- Form 5.A.7 kolom 11-12: petunjuk lembar kerja menyebut "checklist", tetapi data-model menyimpan
+  jumlah baik/rusak; ekspor menulis JUMLAH (sama dengan 5.A.8) dan memberi catatan.
+- Kolom 3 "JUMLAH/SATUAN" ditulis sebagai "jumlah satuan" dalam satu sel.
+- Layar peralatan dan logistik memakai satu komponen bersama (`InventoryPage`).
 
 ---
 
@@ -473,6 +482,8 @@ Tambahan dari US4: (i) letak kolom pengungsi pada Form 5.A.10 (kepala lembar ker
 bergeser); (j) tafsir kolom 23-24 Form 5.A.11 sebagai lokasi pos lapangan; (k) judul resmi Form
 5.A.7, 5.A.10, 5.A.11, 5.A.12 (tidak tertulis di lembar kerja); (l) bentuk ekspor per kejadian
 (satu lembar per kejadian).
+
+Tambahan dari US5: (m) isi kolom kondisi Form 5.A.7 (jumlah atau centang).
 
 ## Notes
 

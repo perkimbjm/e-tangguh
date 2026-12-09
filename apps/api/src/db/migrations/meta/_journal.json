@@ -78,6 +78,20 @@
       "when": 1796837664090,
       "tag": "0010_spm_events_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796838401145,
+      "tag": "0011_spm_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796838402185,
+      "tag": "0012_spm_inventory_year_lock",
+      "breakpoints": true
     }
   ]
 }

@@ -26,7 +26,10 @@ export function AppLayout() {
 
   return (
     <FiscalYearProvider enabled={spm}>
-      <a href="#konten" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2">
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2"
+      >
         Langsung ke konten
       </a>
       <header className="bg-blue-900 text-white">
@@ -59,6 +62,16 @@ export function AppLayout() {
                     Kejadian
                   </NavLink>
                 )}
+                {BPBD_ROLES.includes(user!.role) && (
+                  <>
+                    <NavLink to="/spm/peralatan" className={navCls}>
+                      Peralatan
+                    </NavLink>
+                    <NavLink to="/spm/logistik" className={navCls}>
+                      Logistik
+                    </NavLink>
+                  </>
+                )}
                 <NavLink to="/spm/rekap" className={navCls}>
                   Rekap
                 </NavLink>
@@ -81,7 +94,11 @@ export function AppLayout() {
                 {user.email ?? user.phone} ({ROLE_LABELS[user.role]})
               </span>
             )}
-            <button type="button" onClick={onLogout} className="min-h-11 rounded border border-white px-3">
+            <button
+              type="button"
+              onClick={onLogout}
+              className="min-h-11 rounded border border-white px-3"
+            >
               Keluar
             </button>
           </div>

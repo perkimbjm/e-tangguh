@@ -21,6 +21,9 @@ import { writePdf } from './pdf-writer';
 import { form5A1Sheet } from './providers/form-5a1.provider';
 import { form5A2Sheet } from './providers/form-5a2.provider';
 import { EventsExportSource } from './providers/events.provider';
+import { form5A7Sheet, form5A8Sheet } from './providers/inventory.provider';
+import { InventoryService } from '../inventory/inventory.service';
+import type { EquipmentDto, LogisticsDto } from '@etangguh/shared';
 import { OfficerSource } from './providers/form-5a5.provider';
 import { recapSheet } from './providers/recap.provider';
 import { ResidentSource } from './providers/resident-source';
@@ -46,17 +49,31 @@ export class ExportsService {
     private readonly dbs: DbService,
     private readonly officers: OfficerSource,
     private readonly events: EventsExportSource,
+    private readonly inventory: InventoryService,
   ) {}
 
   /** Wilayah kepala laporan dari `app_settings.report_region`, bawaan Kota Banjarmasin. */
   async meta(year: number): Promise<ReportMeta> {
-    const [row] = await this.dbs.db.select().from(appSettings).where(eq(appSettings.key, 'report_region')).limit(1);
+    const [row] = await this.dbs.db
+      .select()
+      .from(appSettings)
+      .where(eq(appSettings.key, 'report_region'))
+      .limit(1);
     const v = (row?.value ?? {}) as Partial<typeof DEFAULT_REGION>;
-    return { provinsi: v.provinsi ?? DEFAULT_REGION.provinsi, kabupatenKota: v.kabupatenKota ?? DEFAULT_REGION.kabupatenKota, year };
+    return {
+      provinsi: v.provinsi ?? DEFAULT_REGION.provinsi,
+      kabupatenKota: v.kabupatenKota ?? DEFAULT_REGION.kabupatenKota,
+      year,
+    };
   }
 
   /** Lembar-lembar satu formulir: formulir per kejadian satu lembar per kejadian, lainnya satu lembar. */
-  async sheets(user: SessionUser, year: number, formCode: string, opts: { kelurahanId?: string; eventId?: string } = {}): Promise<ExportSheet[]> {
+  async sheets(
+    user: SessionUser,
+    year: number,
+    formCode: string,
+    opts: { kelurahanId?: string; eventId?: string } = {},
+  ): Promise<ExportSheet[]> {
     if (formCode === '5.A.12' || (EVENT_FORMS as readonly string[]).includes(formCode)) {
       this.assertAllowed(user, formCode);
       return this.events.sheets(await this.years.get(year), formCode, opts.eventId);
@@ -65,20 +82,34 @@ export class ExportsService {
   }
 
   private assertAllowed(user: SessionUser, formCode: string) {
-    if (!(EXPORT_FORMS as readonly string[]).includes(formCode)) throw Errors.notFound(`Ekspor Form ${formCode} belum tersedia`);
+    if (!(EXPORT_FORMS as readonly string[]).includes(formCode))
+      throw Errors.notFound(`Ekspor Form ${formCode} belum tersedia`);
     if (user.role === 'pendata_kelurahan' && !DETAIL_FORMS.includes(formCode)) {
-      throw Errors.forbidden('Pendata kelurahan hanya dapat mengekspor Form 5.A.1 dan 5.A.2 kelurahannya');
+      throw Errors.forbidden(
+        'Pendata kelurahan hanya dapat mengekspor Form 5.A.1 dan 5.A.2 kelurahannya',
+      );
     }
   }
 
-  async sheet(user: SessionUser, year: number, formCode: string, kelurahanId?: string): Promise<ExportSheet> {
+  async sheet(
+    user: SessionUser,
+    year: number,
+    formCode: string,
+    kelurahanId?: string,
+  ): Promise<ExportSheet> {
     this.assertAllowed(user, formCode);
     const fy = await this.years.get(year);
     const scope = KelurahanScope.resolve(user, kelurahanId);
     if ((RECAP_FORMS as readonly string[]).includes(formCode)) {
-      return recapSheet(await this.recap.table(user, year, formCode as RecapFormCode, scope ?? undefined));
+      return recapSheet(
+        await this.recap.table(user, year, formCode as RecapFormCode, scope ?? undefined),
+      );
     }
     if (formCode === '5.A.5') return this.officers.sheet(fy);
+    if (formCode === '5.A.7')
+      return form5A7Sheet((await this.inventory.list('equipment', year)) as EquipmentDto[]);
+    if (formCode === '5.A.8')
+      return form5A8Sheet((await this.inventory.list('logistics', year)) as LogisticsDto[]);
     const rows = await this.residents.list(fy.id, scope);
     if (formCode === '5.A.1') return form5A1Sheet(rows);
     return form5A2Sheet(rows, await this.recapRepo.variations(fy.id, null));
@@ -95,7 +126,11 @@ export class ExportsService {
     const meta = await this.meta(year);
     const base = `Form-${formCode}-TA${year}`;
     return format === 'pdf'
-      ? { filename: `${base}.pdf`, contentType: 'application/pdf', body: await writePdf(sheets, meta) }
+      ? {
+          filename: `${base}.pdf`,
+          contentType: 'application/pdf',
+          body: await writePdf(sheets, meta),
+        }
       : {
           filename: `${base}.xlsx`,
           contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

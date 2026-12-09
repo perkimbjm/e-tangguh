@@ -24,6 +24,10 @@ import { EventOfficersService } from './events/event-officers.service';
 import { EventsController } from './events/events.controller';
 import { EventsRepository } from './events/events.repository';
 import { EventsService } from './events/events.service';
+import { EquipmentController } from './inventory/equipment.controller';
+import { InventoryRepository } from './inventory/inventory.repository';
+import { InventoryService } from './inventory/inventory.service';
+import { LogisticsController } from './inventory/logistics.controller';
 import { OfficerImport } from './officers/officer-import';
 import { OfficersController } from './officers/officers.controller';
 import { OfficersRepository } from './officers/officers.repository';
@@ -43,7 +47,7 @@ import { ResidentsRepository } from './residents/residents.repository';
 import { ResidentsService } from './residents/residents.service';
 import { TemplatesController } from './templates/templates.controller';
 
-/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2); petugas (US3); kejadian (US4). */
+/** Modul SPM data dasar: kawasan rawan, warga, impor, persetujuan, kelengkapan, koreksi (US1); rekap dan ekspor (US2); petugas (US3); kejadian (US4); inventaris (US5). */
 @Module({
   imports: [FiscalYearsModule, PersonsModule, RegionsModule],
   controllers: [
@@ -60,6 +64,8 @@ import { TemplatesController } from './templates/templates.controller';
     EventsController,
     AffectedController,
     EventOfficersController,
+    EquipmentController,
+    LogisticsController,
   ],
   providers: [
     HazardZonesRepository,
@@ -89,6 +95,8 @@ import { TemplatesController } from './templates/templates.controller';
     EventsService,
     AffectedService,
     EventOfficersService,
+    InventoryRepository,
+    InventoryService,
   ],
   exports: [ResidentsRepository, HazardZonesRepository],
 })

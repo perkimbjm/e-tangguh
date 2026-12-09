@@ -12,6 +12,8 @@ const TITLES: Record<(typeof EXPORT_FORMS)[number], string> = {
   '5.A.4': 'Rekap aparatur dan warga di kawasan rawan',
   '5.A.5': 'Daftar petugas operasi penanggulangan bencana',
   '5.A.6': 'Rekap warga dan petugas per jenis bencana',
+  '5.A.7': 'Ketersediaan peralatan pendukung operasi tanggap darurat',
+  '5.A.8': 'Ketersediaan stok logistik pengungsian',
   '5.A.9': 'Daftar warga negara yang menjadi korban bencana (satu lembar per kejadian)',
   '5.A.10': 'Status korban bencana (satu lembar per kejadian)',
   '5.A.11': 'Petugas aktif pada kejadian bencana (satu lembar per kejadian)',
@@ -68,7 +70,7 @@ export function ExportsPage() {
         </ul>
       )}
       {fy && !pendata && <ExportButton href={`/api/v1/spm/${fy}/forms/export-all`} label="Unduh paket seluruh formulir (ZIP)" />}
-      <p className="text-sm text-slate-700">Form 5.A.7-5.A.8 tersedia setelah modul inventaris selesai. Form per kejadian juga dapat diunduh dari halaman rincian kejadian.</p>
+      <p className="text-sm text-slate-700">Form per kejadian (5.A.9-5.A.11) juga dapat diunduh per kejadian dari halaman rincian kejadian.</p>
     </section>
   );
 }

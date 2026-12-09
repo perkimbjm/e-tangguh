@@ -11,7 +11,9 @@ export function form5A2Sheet(rows: ExportResident[], yearVariations: number[]): 
   const rank = new Map(yearVariations.map((m, i) => [m, i + 1]));
   return {
     form: form5A2,
-    notes: ['Kolom 21-22 dicentang bila warga juga tercatat pada daftar petugas tahun yang sama (aparatur / petugas operasi).'],
+    notes: [
+      'Kolom 21-22 dicentang bila warga juga tercatat pada daftar petugas tahun yang sama (aparatur / petugas operasi).',
+    ],
     rows: rows.map((r, i) => [
       i + 1,
       r.isFamilyHead ? r.fullName : '',
