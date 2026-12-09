@@ -149,3 +149,11 @@ vite.config.ts.timestamp-*
 # Turbo Repo
 .turbo
 .claude
+# e-Tangguh
+dist/
+.env
+.env.*
+!.env.example
+storage/
+playwright-report/
+test-results/
