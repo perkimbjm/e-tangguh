@@ -26,11 +26,13 @@ export function ImportPreview({
   const [asking, setAsking] = useState(false);
   const pending = p.regionChoices.filter((c) => !c.chosenId);
   const open = p.status === 'divalidasi';
+  // Form 5.A.2 tidak menambah warga: "berubah" = warga yang kerawanannya berubah.
+  const hazard = p.formCode === '5.A.2';
   const stat = [
     ['Total baris', p.rowsTotal],
     ['Baru', p.rowsNew],
-    ['Berubah', p.rowsChanged],
-    ['Sama (dilewati)', p.rowsUnchanged],
+    [hazard ? 'Kerawanan berubah' : 'Berubah', p.rowsChanged],
+    [hazard ? 'Kerawanan sama' : 'Sama (dilewati)', p.rowsUnchanged],
     ['Ditolak', p.rowsRejected],
   ] as const;
   return (

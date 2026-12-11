@@ -81,6 +81,9 @@ export function ResidentDetailDrawer({ fy, id, writable, onClose }: { fy: number
             <Row label="Tempat, tanggal lahir" value={`${r.birthPlace ?? '-'}, ${r.birthDate ?? '-'}`} />
             <Row label="Kelompok umur" value={`${AGE_LABEL[r.ageGroup]}${r.ageGroupOverrideReason ? ` (dikoreksi: ${r.ageGroupOverrideReason})` : ''}`} />
             <Row label="Alamat" value={r.address} />
+            {r.homeLocation !== undefined && (
+              <Row label="Titik koordinat rumah" value={r.homeLocation ? `${r.homeLocation.lat}, ${r.homeLocation.lon}` : 'Belum diisi'} />
+            )}
             <Row label="Kelurahan / RW / RT" value={`${r.kelurahanName} / ${r.rw} / ${r.rt}`} />
             <Row label="Kondisi ekonomi" value={r.isPoor ? 'Miskin' : 'Tidak miskin'} />
             <Row label="Berkebutuhan khusus" value={r.hasSpecialNeeds ? `Ya — ${r.specialNeeds}` : 'Tidak'} />

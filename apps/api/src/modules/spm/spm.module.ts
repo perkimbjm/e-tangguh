@@ -4,6 +4,9 @@ import { PersonsModule } from '../persons/persons.module';
 import { RegionsModule } from '../regions/regions.module';
 import { FiscalYearCycleController } from './fiscal-years/cycle/fiscal-year-cycle.controller';
 import { FiscalYearCycleService } from './fiscal-years/cycle/fiscal-year-cycle.service';
+import { RetentionController } from './fiscal-years/retention.controller';
+import { RetentionRepository } from './fiscal-years/retention.repository';
+import { RetentionService } from './fiscal-years/retention.service';
 import { FiscalYearsModule } from './fiscal-years/fiscal-years.module';
 import { HazardZonesController } from './hazard-zones/hazard-zones.controller';
 import { HazardZonesRepository } from './hazard-zones/hazard-zones.repository';
@@ -19,6 +22,7 @@ import { ImportsController } from './imports/imports.controller';
 import { ImportsRepository } from './imports/imports.repository';
 import { ImportsService } from './imports/imports.service';
 import { RegionMatcher } from './imports/region-matcher';
+import { HazardImportWriter } from './imports/hazard-import';
 import { ResidentImportWriter } from './imports/resident-import.writer';
 import { AffectedController } from './events/affected.controller';
 import { AffectedService } from './events/affected.service';
@@ -70,6 +74,7 @@ import { TemplatesController } from './templates/templates.controller';
     EquipmentController,
     LogisticsController,
     FiscalYearCycleController,
+    RetentionController,
   ],
   providers: [
     HazardZonesRepository,
@@ -84,6 +89,7 @@ import { TemplatesController } from './templates/templates.controller';
     ImportValidator,
     RegionMatcher,
     ResidentImportWriter,
+    HazardImportWriter,
     ImportCleanup,
     RecapRepository,
     RecapService,
@@ -102,6 +108,8 @@ import { TemplatesController } from './templates/templates.controller';
     InventoryRepository,
     InventoryService,
     FiscalYearCycleService,
+    RetentionRepository,
+    RetentionService,
   ],
   exports: [ResidentsRepository, HazardZonesRepository],
 })

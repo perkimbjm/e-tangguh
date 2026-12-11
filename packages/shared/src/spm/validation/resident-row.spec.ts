@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { IMPORT_ERROR_CODES, type ImportErrorCode } from './error-codes';
 import { parseCheck, parseDate, parseGender, parseId16, parsePoor } from './normalize';
-import { type RawRow, residentCreateSchema, validateHazardRow, validateResidentRow } from './resident-row';
+import { LAT_COLUMN_KEY, LON_COLUMN_KEY } from './coordinates';
+import { type RawRow, residentCreateSchema, validateResidentRow } from './resident-row';
 import { parseRtRwFromAddress, normalizeRtRw } from '../rt-rw';
 
 const TODAY = '2026-12-09';
@@ -86,18 +87,6 @@ describe('validateResidentRow', () => {
   });
 });
 
-describe('validateHazardRow (5.A.2)', () => {
-  const base: RawRow = { 2: 'Warga Sintetis', 4: '9900011201900001', 6: 'P', 7: 'Kel', 8: 'Kec', 11: 'v', 15: '✓' };
-  it('membaca centang menjadi bitmask', () => {
-    const r = validateHazardRow(base);
-    expect(r.normalized?.hazardMask).toBe((1 << 2) | (1 << 6));
-  });
-  it('tanpa centang ditolak; nilai centang asing ditolak', () => {
-    expect(validateHazardRow({ ...base, 11: null, 15: null }).errors[0]?.code).toBe('PILIHAN_TIDAK_SAH');
-    expect(validateHazardRow({ ...base, 12: 'mungkin' }).errors[0]?.column).toBe(12);
-  });
-});
-
 describe('normalisasi', () => {
   it('jenis kelamin', () => {
     expect(parseGender('Laki-laki')).toBe('L');
@@ -156,3 +145,35 @@ describe('residentCreateSchema', () => {
     expect(residentCreateSchema.safeParse({ ...ok, nik: null, noNikReason: 'bayi baru lahir' }).success).toBe(true);
   });
 });
+
+describe('kolom tambahan LINTANG/BUJUR pada Form 5.A.1', () => {
+  const withCoords = (lat: unknown, lon: unknown): RawRow =>
+    ({ ...valid, [LAT_COLUMN_KEY]: 15, [LON_COLUMN_KEY]: 16, 15: lat, 16: lon }) as RawRow;
+  it('titik sah disimpan sebagai homeLocation', () => {
+    expect(validateResidentRow(withCoords(-3.3194, '114,5908'), TODAY).normalized?.homeLocation).toEqual({ lat: -3.3194, lon: 114.5908 });
+  });
+  it('tanpa kolom atau kolom kosong = tanpa titik', () => {
+    expect(validateResidentRow(valid, TODAY).normalized?.homeLocation).toBeNull();
+    expect(validateResidentRow(withCoords(null, ''), TODAY).normalized?.homeLocation).toBeNull();
+  });
+  it('titik tertukar, hanya satu terisi, atau bukan angka → KOORDINAT_TIDAK_SAH pada kolomnya', () => {
+    for (const [lat, lon] of [[114.59, -3.31], [-3.31, null], ['selatan', 114.59]] as const) {
+      const r = validateResidentRow(withCoords(lat, lon), TODAY);
+      expect(r.errors.map((e) => e.code)).toEqual(['KOORDINAT_TIDAK_SAH']);
+      expect(r.errors[0]?.column).toBe(15);
+    }
+  });
+});
+
+describe('residentCreateSchema: titik koordinat', () => {
+  it('menolak titik di luar wilayah layanan', () => {
+    const base = {
+      nik: '9900011201900001', fullName: 'Warga Sintetis', gender: 'L', birthDate: '1990-01-12',
+      kk: null, isFamilyHead: true, kelurahanId: '00000000-0000-4000-8000-000000000001', rw: '2', rt: '3',
+      address: 'Jl. Contoh', isPoor: false, hasSpecialNeeds: false, source: 'Survei', sourceDate: '2026-01-02',
+    };
+    expect(residentCreateSchema.safeParse({ ...base, homeLocation: { lat: -3.32, lon: 114.59 } }).success).toBe(true);
+    expect(residentCreateSchema.safeParse({ ...base, homeLocation: { lat: 3.32, lon: 114.59 } }).success).toBe(false);
+  });
+});
+

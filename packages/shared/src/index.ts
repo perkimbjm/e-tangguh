@@ -10,6 +10,8 @@ export * from './spm/rt-rw';
 export * from './spm/validation/error-codes';
 export * from './spm/validation/normalize';
 export * from './spm/validation/resident-row';
+export * from './spm/validation/hazard-row';
+export * from './spm/validation/coordinates';
 export * from './spm/residents-api';
 export * from './spm/imports-api';
 export * from './spm/forms';

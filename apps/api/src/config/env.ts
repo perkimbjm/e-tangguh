@@ -20,6 +20,7 @@ export const envSchema = z
     BLIND_INDEX_KEY: base64Key('BLIND_INDEX_KEY'),
     FILE_STORAGE_DIR: z.string().min(1),
     LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
+    TRUST_PROXY: z.string().optional(),
   })
   .refine((e) => e.FIELD_ENC_KEY !== e.BLIND_INDEX_KEY, {
     message: 'BLIND_INDEX_KEY wajib berbeda dari FIELD_ENC_KEY',

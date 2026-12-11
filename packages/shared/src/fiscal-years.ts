@@ -72,6 +72,31 @@ export interface FiscalYearSnapshotDto {
   createdByRole: string | null;
 }
 
+/** Bawaan masa simpan data perorangan setelah finalisasi (app_settings.spm_retention_years). */
+export const DEFAULT_RETENTION_YEARS = 5;
+
+export interface RetentionStatusDto {
+  year: number;
+  status: FiscalYearStatus;
+  retentionYears: number;
+  finalizedAt: string | null;
+  /** Tanggal paling awal anonimisasi boleh dijalankan; null bila tahun belum final. */
+  dueAt: string | null;
+  anonymizedAt: string | null;
+  /** true bila tahun final, sudah jatuh tempo, dan belum dianonimkan. */
+  eligible: boolean;
+}
+
+export interface AnonymizeResultDto {
+  year: number;
+  anonymizedAt: string;
+  residents: number;
+  officers: number;
+  personsDeleted: number;
+  familiesDeleted: number;
+  archivesReplaced: number;
+}
+
 export interface CopyForwardSummary {
   hazardZones: number;
   residents: number;

@@ -75,7 +75,9 @@ TEST_DATABASE_URL=postgres://etangguh:etangguh@localhost:5432/etangguh_test pnpm
 - Panduan pendata: `docs/spm/panduan-pendata.md`
 - Panduan operator (termasuk uji ujung-ke-ujung): `docs/spm/panduan-operator.md`
 - Finalisasi, revisi, salin maju: `docs/spm/finalisasi-dan-revisi.md`
-- Cadangan terenkripsi: `docs/operasi/cadangan.md`
+- Cadangan terenkripsi: `docs/operasi/cadangan.md`, skrip `infra/backup/` (uji: `docs/operasi/uji-pemulihan.md`)
+- Pemasangan produksi (Docker + Caddy TLS, akun admin pertama, batas wilayah): `docs/operasi/pemasangan.md`
+- Enkripsi volume LUKS dan gerbang rilis: `docs/operasi/enkripsi-volume.md`
 - Uji beban rekap: `pnpm spm:load-test --residents 200000` (basis data terpisah; hasil di
   `specs/002-spm-data-dasar/load-test-result.md`)
 
@@ -85,4 +87,4 @@ TEST_DATABASE_URL=postgres://etangguh:etangguh@localhost:5432/etangguh_test pnpm
   Kehilangan `FIELD_ENC_KEY` berarti NIK/KK terenkripsi tidak dapat dibaca lagi: simpan
   cadangan kunci terpisah dari cadangan basis data.
 - Cookie sesi bertanda `Secure` hanya saat `NODE_ENV=production`; produksi WAJIB di belakang TLS.
-- `infra/docker-compose.yml` hanya untuk pengembangan.
+- `infra/docker-compose.yml` hanya untuk pengembangan; produksi memakai `infra/docker-compose.prod.yml` lewat `infra/deploy.sh`.

@@ -5,9 +5,10 @@ import type { FiscalYearRow, ImportBatchRow } from '../../../db/schema';
 import { PersonsService } from '../../persons/persons.service';
 import { ResidentsRepository } from '../residents/residents.repository';
 import { computeAgeGroup, initialApproval } from '../residents/residents.service';
-import type { HazardImportRow, ResidentImportRow, ValidatedRow } from './import-validator';
+import { toPointValue } from '../residents/home-location';
+import type { ResidentImportRow, ValidatedRow } from './import-validator';
 
-/** Menulis baris impor yang lolos validasi menjadi persons/families/resident_records. */
+/** Menulis baris Form 5.A.1 yang lolos validasi menjadi persons/families/resident_records. */
 @Injectable()
 export class ResidentImportWriter {
   constructor(
@@ -21,17 +22,6 @@ export class ResidentImportWriter {
     const sourceDate = batch.createdAt.toISOString().slice(0, 10);
     for (const r of rows) {
       if (r.outcome !== 'baru' && r.outcome !== 'berubah') continue;
-      if (batch.formCode === '5.A.2') {
-        const n = r.normalized as HazardImportRow;
-        await this.residents.updateVersionless(r.targetId!, {
-          hazardMask: n.hazardMask,
-          hazardSource: 'impor',
-          importBatchId: batch.id,
-          ...initialApproval(user),
-          approvalNote: null,
-        });
-        continue;
-      }
       const n = r.normalized as ResidentImportRow;
       const common = {
         kelurahanId: n.kelurahanId,
@@ -43,6 +33,7 @@ export class ResidentImportWriter {
         hasSpecialNeeds: n.hasSpecialNeeds,
         specialNeedsEnc: n.hasSpecialNeeds ? this.cipher.encryptNullable(n.specialNeeds) : null,
         isFamilyHead: n.isFamilyHead,
+        ...(n.homeLocation ? { homeLocation: toPointValue(n.homeLocation) } : {}),
         importBatchId: batch.id,
         source,
         sourceDate,

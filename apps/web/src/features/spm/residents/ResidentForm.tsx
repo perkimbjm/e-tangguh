@@ -8,6 +8,7 @@ import { useKelurahanList } from '../regions';
 import { toQuery, useSaveResident } from './api';
 import { Drawer } from './Drawer';
 import { HazardCheckboxes } from './HazardCheckboxes';
+import { HomeLocationField, initialLocation, parseLocation } from './HomeLocationField';
 import { todayWita } from './labels';
 
 interface Draft {
@@ -67,6 +68,8 @@ export function ResidentForm({ fy, resident, onClose }: { fy: number; resident?:
   const [d, setD] = useState<Draft>(() => initial(resident, user?.kelurahanId ?? ''));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [existing, setExisting] = useState<string | null>(null);
+  const [loc, setLoc] = useState(() => initialLocation(resident));
+  const canLocate = !!user && user.role !== 'pendata_kelurahan';
   const editing = !!resident;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
@@ -84,6 +87,11 @@ export function ResidentForm({ fy, resident, onClose }: { fy: number; resident?:
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErrors({});
+    const parsedLoc = canLocate ? parseLocation(loc) : null;
+    if (parsedLoc && 'errors' in parsedLoc) {
+      setErrors(parsedLoc.errors);
+      return;
+    }
     const common = {
       kk: d.kk || null,
       isFamilyHead: d.isFamilyHead,
@@ -97,6 +105,7 @@ export function ResidentForm({ fy, resident, onClose }: { fy: number; resident?:
       hazards: d.hazards.length ? d.hazards : undefined,
       source: d.source,
       sourceDate: d.sourceDate,
+      ...(parsedLoc ? { homeLocation: parsedLoc.value } : {}),
     };
     const input = editing
       ? { ...common, rowVersion: resident.rowVersion }
@@ -227,6 +236,13 @@ export function ResidentForm({ fy, resident, onClose }: { fy: number; resident?:
             value={d.specialNeeds}
             error={errors.specialNeeds}
             onChange={(e) => set('specialNeeds', e.target.value)}
+          />
+        )}
+        {canLocate && (
+          <HomeLocationField
+            value={loc}
+            errors={{ lat: errors.lat ?? errors['homeLocation.lat'], lon: errors.lon ?? errors['homeLocation.lon'], homeLocation: errors.homeLocation }}
+            onChange={setLoc}
           />
         )}
         <HazardCheckboxes legend="Jenis kerawanan (kosongkan untuk mengikuti kawasan)" value={d.hazards} onChange={(v) => set('hazards', v)} />

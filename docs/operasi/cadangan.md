@@ -8,6 +8,11 @@ kebutuhan khusus); cadangan WAJIB terenkripsi, dibatasi aksesnya, dan diuji pemu
 > UU 27/2022 (Pelindungan Data Pribadi) dan ketentuan arsip daerah. Contoh perintah perlu
 > disesuaikan dengan server sasaran dan diuji sebelum dipakai.
 
+> **Skrip siap pakai.** Untuk tumpukan `infra/docker-compose.prod.yml`, gunakan `infra/backup/backup.sh`
+> dan `infra/backup/restore.sh` (petunjuk dan jadwal: `infra/backup/README.md`; hasil uji pemulihan:
+> `docs/operasi/uji-pemulihan.md`). Arsip finalisasi kini disimpan terenkripsi di aplikasi
+> (`files.is_encrypted`); contoh perintah di bawah tetap berlaku untuk pemasangan tanpa Docker.
+
 ## Apa yang dicadangkan
 
 | Komponen                                                                           | Isi                                                                               | Cara                                                              |

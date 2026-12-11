@@ -1,0 +1,50 @@
+# Reverse proxy produksi e-Tangguh.
+#   SITE_ADDRESS : nama domain resmi (mis. etangguh.bpbd.example.go.id); "localhost" untuk uji.
+#   CADDY_TLS    : email admin untuk sertifikat ACME otomatis, atau "internal" (CA lokal Caddy,
+#                  hanya untuk uji/intranet; peramban akan memperingatkan sertifikat tak dikenal).
+#   Caddy adalah titik masuk pertama: X-Forwarded-For dari klien TIDAK dipercaya (tanpa
+#   trusted_proxies), sehingga IP di audit/batas laju tidak dapat dipalsukan. Bila kelak ada
+#   penyeimbang beban di depan Caddy, tambahkan `servers { trusted_proxies static <IP-LB> }`.
+{
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	tls {$CADDY_TLS}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Batas ukuran unggahan (impor XLSX 10 MB + cadangan); API memeriksa lagi.
+	request_body {
+		max_size 25MB
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

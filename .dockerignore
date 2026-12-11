@@ -1,0 +1,20 @@
+# Konteks build Docker: hanya kode sumber. Jangan pernah memasukkan rahasia atau data kerja.
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/storage
+**/*.log
+**/.env
+**/.env.*
+!.env.example
+.git
+.github
+.specify
+specs
+docs
+infra/backup/out
+*.age
+*.dump
+*.sql.gz

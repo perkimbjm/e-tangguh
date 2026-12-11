@@ -19,6 +19,7 @@ import type { FiscalYearRow, ResidentRecordRow } from '../../../db/schema';
 import { PersonsService } from '../../persons/persons.service';
 import { FiscalYearsService } from '../fiscal-years/fiscal-years.service';
 import { HazardZonesRepository } from '../hazard-zones/hazard-zones.repository';
+import { parsePoint, toPointValue } from './home-location';
 import { toDetail, toListItem } from './residents.mapper';
 import { ResidentsRepository } from './residents.repository';
 
@@ -32,6 +33,17 @@ export function computeAgeGroup(fy: FiscalYearRow, birthDate: string | null, ove
   if (override) return override;
   if (!birthDate) throw Errors.validation({ birthDate: 'Tanggal lahir wajib untuk menghitung kelompok umur' });
   return ageGroup(birthDate, fy.ageReferenceDate, fy.ageBands);
+}
+
+/** Hanya peran BPBD yang boleh melihat/mengisi titik koordinat rumah. */
+export function canSeeHomeLocation(user: SessionUser): boolean {
+  return user.role !== 'pendata_kelurahan';
+}
+
+function homeLocationValue(user: SessionUser, input: { homeLocation?: { lat: number; lon: number } | null }) {
+  if (input.homeLocation === undefined) return undefined;
+  if (!canSeeHomeLocation(user)) throw Errors.forbidden('Titik koordinat rumah hanya dapat diisi operator/admin BPBD');
+  return input.homeLocation ? toPointValue(input.homeLocation) : null;
 }
 
 const outsideZone = () =>
@@ -62,12 +74,15 @@ export class ResidentsService {
     const j = await this.repo.findJoined(fy.id, id);
     if (!j) throw Errors.notFound('Data warga tidak ditemukan');
     KelurahanScope.assertRowAccess(user, j.rr.kelurahanId);
-    return toDetail(j, this.cipher);
+    const detail = toDetail(j, this.cipher);
+    if (canSeeHomeLocation(user)) detail.homeLocation = parsePoint(j.rr.homeLocation);
+    return detail;
   }
 
   async create(user: SessionUser, year: number, input: ResidentCreateInput): Promise<ResidentSaveResult> {
     const fy = await this.years.assertWritable(year);
     KelurahanScope.resolve(user, input.kelurahanId);
+    const homeLocation = homeLocationValue(user, input);
     const zone = await this.zones.resolve(fy.id, input.kelurahanId, input.rw, input.rt);
     if (!zone) throw outsideZone();
 
@@ -113,6 +128,7 @@ export class ResidentsService {
       hazardSource: input.hazards ? 'koreksi' : 'kawasan',
       source: input.source,
       sourceDate: input.sourceDate,
+      homeLocation: homeLocation ?? null,
       createdBy: user.id,
       ...initialApproval(user),
     });
@@ -122,6 +138,7 @@ export class ResidentsService {
 
   async update(user: SessionUser, year: number, id: string, input: ResidentUpdateInput): Promise<ResidentSaveResult> {
     const fy = await this.years.assertWritable(year);
+    const homeLocation = homeLocationValue(user, input);
     const current = await this.loadOwned(user, fy.id, id);
     if (input.kelurahanId) KelurahanScope.resolve(user, input.kelurahanId);
     const kel = input.kelurahanId ?? current.rr.kelurahanId;
@@ -159,6 +176,7 @@ export class ResidentsService {
     }
     if (input.source !== undefined) values.source = input.source;
     if (input.sourceDate !== undefined) values.sourceDate = input.sourceDate;
+    if (homeLocation !== undefined) values.homeLocation = homeLocation;
     if (current.rr.hasSpecialNeeds && values.hasSpecialNeeds === undefined && input.specialNeeds !== undefined) {
       values.specialNeedsEnc = this.cipher.encryptNullable(input.specialNeeds);
     }

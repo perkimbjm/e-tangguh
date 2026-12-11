@@ -1,4 +1,12 @@
-import { type CellValue, type FormDefinition, type RawRow, columnIndex } from '@etangguh/shared';
+import {
+  COORDINATE_HEADERS,
+  type CellValue,
+  type FormDefinition,
+  LAT_COLUMN_KEY,
+  LON_COLUMN_KEY,
+  type RawRow,
+  columnIndex,
+} from '@etangguh/shared';
 import { HttpException } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { Readable } from 'node:stream';
@@ -15,6 +23,8 @@ export interface SheetData {
   rows: SheetRow[];
   /** Tahun anggaran yang tertulis di atas kepala tabel, bila ada. */
   writtenYear: number | null;
+  /** Berkas memuat kolom tambahan LINTANG/BUJUR (hanya dibaca untuk Form 5.A.1). */
+  hasCoordinates: boolean;
 }
 
 /** Nilai sel ExcelJS → nilai sederhana. Tanggal menjadi 'YYYY-MM-DD' agar aman disimpan JSON. */
@@ -56,7 +66,9 @@ function isNumberingRow(vals: Map<number, CellValue>): boolean {
 /**
  * Membaca satu lembar kerja secara beraliran. Baris kepala ditemukan dari baris penomoran kolom
  * ("1, 2, 3, …"). Susunan kolom yang tidak cocok menolak seluruh berkas; kolom di luar formulir
- * diabaikan. Tidak ada nilai sel yang dimasukkan ke pesan galat.
+ * diabaikan, kecuali kolom berkepala LINTANG dan BUJUR pada Form 5.A.1 (nilai disimpan pada nomor
+ * kolom lembar kerjanya, dengan penanda LAT_COLUMN_KEY/LON_COLUMN_KEY). Tidak ada nilai sel yang
+ * dimasukkan ke pesan galat.
  */
 export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?: string): Promise<SheetData> {
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(Readable.from(buffer), {
@@ -73,6 +85,8 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
   let found = false;
   let writtenYear: number | null = null;
   const rows: SheetRow[] = [];
+  const coordCols: { lat?: number; lon?: number } = {};
+  const readsCoordinates = form.formCode === '5.A.1';
 
   try {
     for await (const ws of reader) {
@@ -87,6 +101,14 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
       let headerRow: number | null = null;
       for await (const row of worksheet as unknown as AsyncIterable<ExcelJS.Row>) {
         const vals = rowValues(row);
+        if (headerRow === null && readsCoordinates) {
+          for (const [col, v] of vals) {
+            if (byLetter.has(col)) continue;
+            const t = String(v).trim().toUpperCase();
+            if (t === COORDINATE_HEADERS.lat) coordCols.lat = col;
+            if (t === COORDINATE_HEADERS.lon) coordCols.lon = col;
+          }
+        }
         if (headerRow === null) {
           if (isNumberingRow(vals)) {
             const bad: string[] = [];
@@ -118,6 +140,12 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
           if (num > 1) hasValue = true;
         }
         if (!hasValue) continue;
+        if (coordCols.lat !== undefined && coordCols.lon !== undefined) {
+          raw[LAT_COLUMN_KEY] = coordCols.lat;
+          raw[LON_COLUMN_KEY] = coordCols.lon;
+          raw[coordCols.lat] = vals.get(coordCols.lat) ?? null;
+          raw[coordCols.lon] = vals.get(coordCols.lon) ?? null;
+        }
         rows.push({ rowNumber: row.number, raw });
         if (rows.length > MAX_IMPORT_ROWS) {
           throw Errors.validation({ file: `Berkas melebihi ${MAX_IMPORT_ROWS} baris data` });
@@ -132,5 +160,5 @@ export async function readSheet(buffer: Buffer, form: FormDefinition, sheetName?
     throw Errors.validation({ file: 'Berkas tidak dapat dibaca sebagai .xlsx' });
   }
   if (!found) throw Errors.validation({ sheetName: 'Lembar kerja tidak ditemukan' });
-  return { rows, writtenYear };
+  return { rows, writtenYear, hasCoordinates: coordCols.lat !== undefined && coordCols.lon !== undefined };
 }

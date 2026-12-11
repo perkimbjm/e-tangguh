@@ -114,6 +114,11 @@ export interface ResidentDetail extends ResidentListItem {
   source: string;
   sourceDate: string;
   importBatchId: string | null;
+  /**
+   * Titik koordinat rumah (WGS84). Hanya ada pada respons untuk operator/admin BPBD dan
+   * super admin; bagi pendata kelurahan kunci ini tidak dikirim sama sekali.
+   */
+  homeLocation?: { lat: number; lon: number } | null;
 }
 
 export interface ResidentSaveResult {

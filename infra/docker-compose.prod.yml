@@ -1,0 +1,85 @@
+# Tumpukan produksi e-Tangguh: PostgreSQL/PostGIS (tidak terbuka keluar), API, dan Caddy (TLS).
+#
+# Wajib sebelum start (lihat docs/operasi/pemasangan.md):
+#   1. infra/.env.prod berisi rahasia (salin dari infra/env.prod.example; JANGAN dikomit).
+#   2. Data Docker berada di volume terenkripsi LUKS dan dicek oleh infra/deploy.sh, yang
+#      mengekspor SPM_VOLUME_ENCRYPTION. Tanpa itu compose menolak start (Prinsip I).
+#
+#   ./infra/deploy.sh            # memeriksa enkripsi lalu `docker compose ... up -d`
+name: etangguh
+
+x-volume-gate: &volume-gate
+  SPM_VOLUME_ENCRYPTION: ${SPM_VOLUME_ENCRYPTION:?Volume data belum terverifikasi terenkripsi; jalankan infra/deploy.sh (docs/operasi/enkripsi-volume.md)}
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      <<: *volume-gate
+      POSTGRES_DB: etangguh
+      POSTGRES_USER: etangguh
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di infra/.env.prod}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U etangguh -d etangguh']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    image: etangguh-api:${APP_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ${ENV_FILE:-.env.prod}
+    environment:
+      <<: *volume-gate
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgres://etangguh:${POSTGRES_PASSWORD}@db:5432/etangguh
+      FILE_STORAGE_DIR: /data/files
+      # Hanya Caddy (jaringan privat Docker) yang dipercaya mengisi X-Forwarded-For.
+      TRUST_PROXY: uniquelocal
+    volumes:
+      - file-data:/data/files
+    networks: [backend, frontend]
+
+  proxy:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    image: etangguh-web:${APP_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      <<: *volume-gate
+      SITE_ADDRESS: ${SITE_ADDRESS:?isi SITE_ADDRESS (domain) di infra/.env.prod}
+      CADDY_TLS: ${CADDY_TLS:?isi CADDY_TLS (email ACME atau internal) di infra/.env.prod}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+
+volumes:
+  db-data:
+  file-data:
+  caddy-data:
+  caddy-config:

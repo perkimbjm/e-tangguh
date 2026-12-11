@@ -14,6 +14,8 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed/seed-reference.ts",
     "db:seed:spm": "tsx src/db/seed/seed-spm.ts",
+    "db:load-regions": "tsx src/db/cli/load-regions.ts",
+    "create-admin": "tsx src/db/cli/create-admin.ts",
     "db:migrate:prod": "node dist/db/migrate.js"
   },
   "dependencies": {

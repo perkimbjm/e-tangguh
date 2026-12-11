@@ -17,6 +17,7 @@ import { FilesService } from '../../files/files.service';
 import { RegionsRepository } from '../../regions/regions.repository';
 import { FiscalYearsService } from '../fiscal-years/fiscal-years.service';
 import { OfficerImport } from '../officers/officer-import';
+import { HazardImportWriter } from './hazard-import';
 import { ImportCleanup } from './import-cleanup';
 import { ImportValidator, type ValidatedRow } from './import-validator';
 import { ImportsRepository } from './imports.repository';
@@ -54,6 +55,7 @@ export class ImportsService {
     private readonly files: FilesService,
     private readonly cleanup: ImportCleanup,
     private readonly cipher: FieldCipher,
+    private readonly hazardWriter: HazardImportWriter,
   ) {}
 
   /** Validasi sesuai formulir: 5.A.5 → petugas, lainnya → warga. */
@@ -78,6 +80,9 @@ export class ImportsService {
       throw Errors.validation({ file: `Berkas untuk tahun anggaran ${sheet.writtenYear}, bukan ${year}` });
     }
     if (sheet.rows.length === 0) throw Errors.validation({ file: 'Tidak ada baris data di bawah kepala formulir' });
+    if (sheet.hasCoordinates && formCode === '5.A.1' && user.role === 'pendata_kelurahan') {
+      warnings.push('Kolom LINTANG/BUJUR diabaikan: titik koordinat rumah hanya dapat diisi operator/admin BPBD');
+    }
 
     // Berkas unggahan disimpan terenkripsi sampai konfirmasi/batal (lalu dihapus).
     const file = await this.files.store(user, 'impor', buffer, { encrypt: true });
@@ -142,6 +147,7 @@ export class ImportsService {
       const formCode = batch.formCode as ImportFormCode;
       const { results } = await this.runValidation(fy, uploader, formCode, rows, batch.regionChoices);
       if (formCode === '5.A.5') await this.officers.write(uploader, fy, batch, results);
+      else if (formCode === '5.A.2') await this.hazardWriter.write(uploader, batch, results);
       else await this.writer.write(uploader, fy, batch, results);
       await this.repo.saveResults(batch.id, results);
       await this.repo.updateBatch(batch.id, { ...counts(results), status: 'dikonfirmasi', confirmedAt: new Date() });

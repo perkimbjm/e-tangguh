@@ -7,6 +7,7 @@ import {
   type SessionUser,
   cellText,
   rowError,
+  stripRowCoordinates,
   validateHazardRow,
   validateResidentRow,
 } from '@etangguh/shared';
@@ -18,6 +19,8 @@ import { HazardZonesRepository, matchZone } from '../hazard-zones/hazard-zones.r
 import { ResidentsRepository } from '../residents/residents.repository';
 import { type RegionResolution, RegionMatcher, spellingKey } from './region-matcher';
 import type { OfficerImportRow } from '../officers/officer-import';
+import { parsePoint, samePoint } from '../residents/home-location';
+import { matchHazardRow } from './hazard-import';
 import type { SheetRow } from './xlsx-reader';
 
 export type ResidentImportRow = ResidentRowNormalized & { kelurahanId: string; hazardZoneId: string; zoneMask: number };
@@ -56,10 +59,13 @@ export class ImportValidator {
   async validate(ctx: ValidationContext, rows: SheetRow[], previousChoices: RegionChoice[]) {
     const is5A1 = ctx.formCode === '5.A.1';
     const kelCol = is5A1 ? 10 : 7;
+    // Titik koordinat rumah hanya boleh diisi operator/admin BPBD (FR-031); kolom LINTANG/BUJUR
+    // pada unggahan pendata diabaikan (peringatan berkas ditambahkan ImportsService).
+    const canLocate = ctx.user.role !== 'pendata_kelurahan';
 
     // 1. Validasi tanpa basis data.
     const base = rows.map((r) =>
-      is5A1 ? validateResidentRow(r.raw, ctx.today) : validateHazardRow(r.raw),
+      is5A1 ? validateResidentRow(canLocate ? r.raw : stripRowCoordinates(r.raw), ctx.today) : validateHazardRow(r.raw),
     );
 
     // 2. Padanan wilayah per ejaan.
@@ -112,7 +118,7 @@ export class ImportValidator {
       }
       return is5A1
         ? this.finish5A1(r.rowNumber, n as ResidentRowNormalized, kelurahanId, kkHash, existing, zones, errors, warnings)
-        : this.finish5A2(r.rowNumber, n as HazardRowNormalized, kelurahanId, existing, errors, warnings);
+        : matchHazardRow(r.rowNumber, n as HazardRowNormalized, kelurahanId, existing?.rr, errors, warnings);
     });
     return { results, choices };
   }
@@ -168,24 +174,9 @@ export class ImportValidator {
       rr.isFamilyHead === n.isFamilyHead &&
       hashEq(existing.kkHash, kkHash) &&
       this.cipher.decrypt(rr.addressEnc) === n.address &&
-      (this.cipher.decryptNullable(rr.specialNeedsEnc) ?? null) === n.specialNeeds;
+      (this.cipher.decryptNullable(rr.specialNeedsEnc) ?? null) === n.specialNeeds &&
+      // Kolom koordinat kosong tidak menghapus titik yang sudah ada.
+      (n.homeLocation === null || samePoint(parsePoint(rr.homeLocation), n.homeLocation));
     return { rowNumber, normalized, errors, warnings, outcome: same ? 'sama' : 'berubah', targetId: rr.id };
-  }
-
-  private finish5A2(
-    rowNumber: number,
-    n: HazardRowNormalized,
-    kelurahanId: string,
-    existing: Existing | undefined,
-    errors: RowError[],
-    warnings: string[],
-  ): ValidatedRow {
-    if (!existing) {
-      errors.push(rowError(n.nik ? 4 : 2, 'WARGA_TIDAK_DITEMUKAN'));
-      return { rowNumber, normalized: null, errors, warnings, outcome: 'ditolak', targetId: null };
-    }
-    const normalized: HazardImportRow = { ...n, kelurahanId };
-    const outcome = existing.rr.hazardMask === n.hazardMask ? 'sama' : 'berubah';
-    return { rowNumber, normalized, errors, warnings, outcome, targetId: existing.rr.id };
   }
 }

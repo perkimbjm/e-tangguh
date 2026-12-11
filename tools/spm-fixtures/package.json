@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Pembangkit lembar kerja SPM sintetis untuk uji (tidak ada data warga nyata)",
   "type": "commonjs",
-  "main": "src/resident-sheet.ts",
+  "main": "src/index.ts",
   "scripts": {
     "gen": "tsx src/gen-resident-sheet.ts",
     "typecheck": "tsc --noEmit",

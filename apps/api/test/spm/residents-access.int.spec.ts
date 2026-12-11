@@ -144,4 +144,42 @@ describe('akses data warga per kelurahan (US1)', () => {
     const after = await op.agent.get(`/api/v1/spm/${YEAR}/residents?kelurahanId=${kelA.id}`);
     expect(after.body.items[0].ageGroup).toBe('dewasa');
   });
+
+  it('titik koordinat rumah: hanya peran BPBD yang melihat dan mengisi (T133)', async () => {
+    const list = await op.agent.get(`/api/v1/spm/${YEAR}/residents?kelurahanId=${kelA.id}`);
+    const item = list.body.items[0] as { id: string; rowVersion: number };
+    const url = `/api/v1/spm/${YEAR}/residents/${item.id}`;
+
+    const byPendata = await pendataA.agent
+      .patch(url)
+      .set('x-csrf-token', pendataA.csrf)
+      .send({ rowVersion: item.rowVersion, homeLocation: { lat: -3.32, lon: 114.59 } });
+    expect(byPendata.status).toBe(403);
+
+    const outside = await op.agent
+      .patch(url)
+      .set('x-csrf-token', op.csrf)
+      .send({ rowVersion: item.rowVersion, homeLocation: { lat: -6.2, lon: 106.8 } });
+    expect(outside.status).toBe(400);
+
+    const set = await op.agent
+      .patch(url)
+      .set('x-csrf-token', op.csrf)
+      .send({ rowVersion: item.rowVersion, homeLocation: { lat: -3.3201, lon: 114.5912 } });
+    expect(set.status).toBe(200);
+    expect(set.body.resident.homeLocation.lat).toBeCloseTo(-3.3201, 6);
+    expect(set.body.resident.homeLocation.lon).toBeCloseTo(114.5912, 6);
+
+    const seenByPendata = await pendataA.agent.get(url);
+    expect(seenByPendata.status).toBe(200);
+    expect(seenByPendata.body).not.toHaveProperty('homeLocation');
+    expect(JSON.stringify(seenByPendata.body)).not.toContain('114.5912');
+
+    const cleared = await op.agent
+      .patch(url)
+      .set('x-csrf-token', op.csrf)
+      .send({ rowVersion: set.body.resident.rowVersion, homeLocation: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.resident.homeLocation).toBeNull();
+  });
 });

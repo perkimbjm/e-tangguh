@@ -1,33 +1,13 @@
 import { z } from 'zod';
 import { AGE_GROUPS } from '../age-group';
-import { HAZARDS, HAZARD_CODES } from '../hazards';
+import { HAZARD_CODES } from '../hazards';
 import { normalizeRtRw, parseRtRwFromAddress } from '../rt-rw';
 import { type RowError, rowError } from './error-codes';
-import {
-  type CellValue,
-  cellText,
-  normalizeName,
-  parseCheck,
-  parseDate,
-  parseGender,
-  parseId16,
-  parsePoor,
-  parseYesNo,
-} from './normalize';
+import { type HomeLocation, homeLocationSchema, readRowCoordinates } from './coordinates';
+import { type IdentityPart, type RawRow, type RowResult, parseIdentity } from './identity';
+import { cellText, normalizeName, parseDate, parsePoor, parseYesNo } from './normalize';
 
-/** Baris mentah: nomor kolom formulir → nilai sel. */
-export type RawRow = Record<number, CellValue>;
-
-interface IdentityPart {
-  fullName: string;
-  isFamilyHead: boolean;
-  nik: string | null;
-  noNikReason: string | null;
-  kk: string | null;
-  gender: 'L' | 'P';
-  kelurahanText: string;
-  kecamatanText: string;
-}
+export type { IdentityPart, RawRow, RowResult } from './identity';
 
 export interface ResidentRowNormalized extends IdentityPart {
   birthPlace: string | null;
@@ -38,71 +18,15 @@ export interface ResidentRowNormalized extends IdentityPart {
   isPoor: boolean;
   hasSpecialNeeds: boolean;
   specialNeeds: string | null;
-}
-
-export interface HazardRowNormalized extends IdentityPart {
-  hazardMask: number;
-}
-
-export interface RowResult<T> {
-  normalized: T | null;
-  errors: RowError[];
-  warnings: string[];
-}
-
-/** Kolom 2-6 dan kelurahan/kecamatan, bersama Form 5.A.1 dan 5.A.2. */
-function identity(
-  raw: RawRow,
-  cols: { kel: number; kec: number },
-  errors: RowError[],
-  warnings: string[],
-  allowNoNik: boolean,
-): Partial<IdentityPart> {
-  const head = normalizeName(raw[2]);
-  const member = normalizeName(raw[3]);
-  if (!head && !member) errors.push(rowError(2, 'NAMA_KOSONG'));
-  if (head && member) {
-    errors.push(rowError(3, 'PILIHAN_TIDAK_SAH', 'Isi nama pada kolom 2 (kepala keluarga) ATAU kolom 3 (anggota), bukan keduanya'));
-  }
-  const nik = parseId16(raw[4]);
-  let nikValue: string | null = null;
-  let noNikReason: string | null = null;
-  if (nik.kind === 'ok') {
-    nikValue = nik.value;
-    if (nik.fromNumber) warnings.push('NIK berformat angka; pastikan kolom NIK berformat teks agar digit terakhir tidak hilang');
-  } else if (nik.kind === 'bad') errors.push(rowError(4, 'NIK_PANJANG'));
-  else if (nik.kind === 'reason' && allowNoNik) noNikReason = nik.reason;
-  else if (nik.kind === 'reason') errors.push(rowError(4, 'NIK_PANJANG'));
-  else if (allowNoNik) errors.push(rowError(4, 'NIK_KOSONG_TANPA_ALASAN', 'NIK kosong; tulis alasannya di kolom NIK, mis. "belum ada: bayi"'));
-
-  const kk = parseId16(raw[5]);
-  let kkValue: string | null = null;
-  if (kk.kind === 'ok') kkValue = kk.value;
-  else if (kk.kind !== 'empty') errors.push(rowError(5, 'KK_PANJANG'));
-
-  const gender = parseGender(raw[6]);
-  if (!gender) errors.push(rowError(6, 'PILIHAN_TIDAK_SAH', 'Jenis kelamin harus L atau P'));
-
-  const kelurahanText = cellText(raw[cols.kel]);
-  if (!kelurahanText) errors.push(rowError(cols.kel, 'WILAYAH_TIDAK_DIKENAL', 'Kelurahan wajib diisi'));
-
-  return {
-    fullName: head || member,
-    isFamilyHead: !!head && !member,
-    nik: nikValue,
-    noNikReason,
-    kk: kkValue,
-    gender: gender ?? undefined,
-    kelurahanText,
-    kecamatanText: cellText(raw[cols.kec]),
-  };
+  /** Titik koordinat rumah dari kolom tambahan LINTANG/BUJUR; null bila tidak diisi. */
+  homeLocation: HomeLocation | null;
 }
 
 /** Validasi dan normalisasi satu baris Form 5.A.1 tanpa akses basis data. */
 export function validateResidentRow(raw: RawRow, today: string): RowResult<ResidentRowNormalized> {
   const errors: RowError[] = [];
   const warnings: string[] = [];
-  const id = identity(raw, { kel: 10, kec: 11 }, errors, warnings, true);
+  const id = parseIdentity(raw, { kel: 10, kec: 11 }, errors, warnings, true);
 
   const birthDate = parseDate(raw[8]);
   if (!birthDate || birthDate > today) errors.push(rowError(8, 'TANGGAL_TIDAK_SAH'));
@@ -117,6 +41,8 @@ export function validateResidentRow(raw: RawRow, today: string): RowResult<Resid
   if (hasSpecialNeeds === null) errors.push(rowError(13, 'PILIHAN_TIDAK_SAH', 'Berkebutuhan khusus harus "ya" atau "tidak"'));
   const specialNeeds = cellText(raw[14]).slice(0, 300) || null;
   if (hasSpecialNeeds && !specialNeeds) errors.push(rowError(14, 'KEBUTUHAN_KHUSUS_KOSONG'));
+  const coords = readRowCoordinates(raw);
+  errors.push(...coords.errors);
 
   if (errors.length) return { normalized: null, errors, warnings };
   return {
@@ -130,27 +56,11 @@ export function validateResidentRow(raw: RawRow, today: string): RowResult<Resid
       isPoor: isPoor!,
       hasSpecialNeeds: hasSpecialNeeds!,
       specialNeeds: hasSpecialNeeds ? specialNeeds : null,
+      homeLocation: coords.value,
     },
     errors,
     warnings,
   };
-}
-
-/** Validasi baris Form 5.A.2 (kerawanan): kolom 9-18 centang jenis bencana. */
-export function validateHazardRow(raw: RawRow): RowResult<HazardRowNormalized> {
-  const errors: RowError[] = [];
-  const warnings: string[] = [];
-  const id = identity(raw, { kel: 7, kec: 8 }, errors, warnings, true);
-  let mask = 0;
-  for (const h of HAZARDS) {
-    const col = 9 + h.bit;
-    const v = parseCheck(raw[col]);
-    if (v === null) errors.push(rowError(col, 'PILIHAN_TIDAK_SAH', 'Kolom centang hanya berisi v, x, ✓, 1, atau ya'));
-    else if (v) mask |= 1 << h.bit;
-  }
-  if (!errors.length && mask === 0) errors.push(rowError(9, 'PILIHAN_TIDAK_SAH', 'Centang minimal satu jenis kerawanan'));
-  if (errors.length) return { normalized: null, errors, warnings };
-  return { normalized: { ...(id as IdentityPart), hazardMask: mask }, errors, warnings };
 }
 
 // ---- Skema isian manual (API) ----
@@ -180,6 +90,8 @@ const residentFields = {
     .nullish(),
   source: z.string().trim().min(2, 'Sumber data wajib diisi').max(200),
   sourceDate: isoDate,
+  /** Titik koordinat rumah (hanya operator/admin BPBD; ditolak API untuk pendata). null = hapus. */
+  homeLocation: homeLocationSchema.nullish(),
 };
 
 const SPECIAL_NEEDS_MESSAGE = 'Jenis kebutuhan khusus wajib diisi bila berkebutuhan khusus';

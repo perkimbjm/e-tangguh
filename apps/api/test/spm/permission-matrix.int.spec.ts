@@ -33,6 +33,8 @@ POST spm/fiscal-years/:fy/finalize AS ya
 POST spm/fiscal-years/:fy/revisions AS ya
 GET spm/fiscal-years/:fy/snapshots OAS -
 GET spm/fiscal-years/:fy/snapshots/:rev/archive OAS ya
+GET spm/fiscal-years/:fy/retention AS -
+POST spm/fiscal-years/:fy/anonymize S ya
 GET spm/:fy/hazard-zones KOAS -
 POST spm/:fy/hazard-zones AS ya
 PATCH spm/:fy/hazard-zones/:id AS ya

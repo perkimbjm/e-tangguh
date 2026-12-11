@@ -18,6 +18,11 @@ export interface ResidentSheetOptions {
   rw?: string;
   /** Awalan 4 digit sesudah "99" agar NIK unik antar-berkas (default "0001"). */
   nikBlock?: string;
+  /**
+   * Kolom tambahan opsional LINTANG/BUJUR (kolom P dan Q). Fungsi mengembalikan nilai sel per
+   * baris (angka atau teks), atau null untuk mengosongkan keduanya.
+   */
+  coordinates?: (i: number) => [number | string, number | string] | null;
 }
 
 const FIRST = ['Ahmad', 'Siti', 'Budi', 'Rina', 'Dedi', 'Nur', 'Agus', 'Wati', 'Rudi', 'Lina', 'Hadi', 'Sari'];
@@ -46,6 +51,10 @@ export async function buildResidentSheet(o: ResidentSheetOptions): Promise<Buffe
   for (const [addr, text] of Object.entries(form.cells)) ws.getCell(addr).value = text;
   for (const range of form.mergedRanges) ws.mergeCells(range);
   if (o.year) ws.getCell('A1').value = `${form.cells.A1} TAHUN ANGGARAN ${o.year}`;
+  if (o.coordinates) {
+    ws.getCell('P2').value = 'LINTANG';
+    ws.getCell('Q2').value = 'BUJUR';
+  }
 
   const errorEvery = o.errors ? Math.floor(o.rows / o.errors) : 0;
   let errorsLeft = o.errors ?? 0;
@@ -82,6 +91,8 @@ export async function buildResidentSheet(o: ResidentSheetOptions): Promise<Buffe
       if (kind === 'poor') row[11] = 'sedang';
       if (kind === 'rtrw') row[8] = `Jl. Sintetis No. ${i + 1}`;
     }
+    const coords = o.coordinates?.(i);
+    if (coords) row.push('', coords[0], coords[1]);
     const r = ws.getRow(form.headerLastRow + 1 + i);
     r.values = row;
     r.getCell(4).numFmt = '@';

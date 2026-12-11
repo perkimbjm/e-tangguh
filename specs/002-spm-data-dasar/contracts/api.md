@@ -32,7 +32,7 @@ S = super_admin. Kolom "Audit" = tercatat di `audit_log`.
 |---|---|---|---|---|
 | GET | /:fy/residents | K O A S | | filter kelurahan, RT/RW, status persetujuan, nama; NIK/KK tersamar; paginasi kursor. `nik` ditolak di query string |
 | POST | /:fy/residents/search | K O A S | | filter sama + `nik` (cocok persis) di badan, agar NIK tidak tercatat di URL/log akses |
-| GET | /:fy/residents/:id | K O A S | ya | rincian dengan NIK/KK utuh |
+| GET | /:fy/residents/:id | K O A S | ya | rincian dengan NIK/KK utuh; `homeLocation` hanya untuk O A S (kunci tidak ada untuk K); isian `homeLocation` dari K pada POST/PATCH → 403 |
 | POST | /:fy/residents | K O A S | ya | mencari `persons` lewat NIK sebelum membuat baru |
 | PATCH | /:fy/residents/:id | K O A S | ya | wajib `row_version`; 409 bila usang |
 | POST | /:fy/residents/:id/deactivate | K O A S | ya | alasan dan tanggal |

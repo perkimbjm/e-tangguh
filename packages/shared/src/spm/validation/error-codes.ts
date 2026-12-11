@@ -15,8 +15,10 @@ export const IMPORT_ERROR_CODES = {
   // Tambahan implementasi (perlu dikonfirmasi BPBD): formulir resmi tidak memiliki kolom RT/RW,
   // sehingga RT/RW dibaca dari kolom Alamat.
   RT_RW_TIDAK_TERBACA: 'RT dan RW tidak ditemukan pada kolom alamat',
-  // Tambahan untuk Form 5.A.2: baris harus merujuk warga yang sudah tercatat (Form 5.A.1).
-  WARGA_TIDAK_DITEMUKAN: 'Warga belum tercatat pada Form 5.A.1 tahun ini',
+  KOORDINAT_TIDAK_SAH: 'Lintang/bujur bukan angka atau di luar wilayah Kota Banjarmasin dan sekitarnya',
+  // Form 5.A.2: baris harus merujuk warga yang sudah tercatat (Form 5.A.1) tahun itu.
+  WARGA_TIDAK_TERDAFTAR: 'NIK tidak ditemukan pada daftar warga tahun ini',
+  KERAWANAN_KOSONG: 'Tidak ada satu pun jenis kerawanan yang dicentang',
   // Wilayah dengan kemiripan 0,5-0,9 menunggu pilihan operator.
   WILAYAH_PERLU_DIPILIH: 'Padanan kelurahan perlu dipilih',
 } as const;

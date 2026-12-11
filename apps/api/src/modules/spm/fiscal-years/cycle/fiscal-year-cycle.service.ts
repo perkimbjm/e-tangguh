@@ -91,6 +91,9 @@ export class FiscalYearCycleService {
       if (fy.status !== 'final') {
         throw Errors.conflict('Revisi hanya dapat dibuka untuk tahun anggaran berstatus final');
       }
+      if (fy.anonymizedAt) {
+        throw Errors.conflict('Tahun anggaran yang sudah dianonimkan tidak dapat direvisi');
+      }
       return this.years.setCycleState(fy.id, {
         status: 'revisi',
         revisionNo: fy.revisionNo + 1,
